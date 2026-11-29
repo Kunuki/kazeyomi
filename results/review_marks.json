@@ -1,0 +1,506 @@
+{
+ "42535": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:46:56",
+   "top": "ponkotsu",
+   "top_v": 0.979
+  },
+  "at": "2026-11-28T18:46:57",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:46:57",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9989,
+   "presented": "female"
+  }
+ },
+ "42531": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:46:59",
+   "top": "mesugaki",
+   "top_v": 0.985
+  },
+  "at": "2026-11-28T18:47:00",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:00",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9761,
+   "presented": "female"
+  }
+ },
+ "42534": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:03",
+   "top": "dandere",
+   "top_v": 0.891
+  },
+  "at": "2026-11-28T18:47:03",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:03",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.8644,
+   "presented": "female"
+  }
+ },
+ "42533": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:22",
+   "top": "kamidere",
+   "top_v": 0.651
+  },
+  "at": "2026-11-28T18:47:22",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:22",
+   "model": "loli_design_Fpriorfan",
+   "state": "uncertain",
+   "p": 0.4618,
+   "presented": "female"
+  }
+ },
+ "42536": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:28",
+   "top": "ponkotsu",
+   "top_v": 0.46
+  },
+  "at": "2026-11-28T18:47:44",
+  "loli": {
+   "v": "wrong",
+   "at": "2026-11-28T18:47:44",
+   "model": "loli_design_Fpriorfan",
+   "state": "uncertain",
+   "p": 0.7869,
+   "presented": "female"
+  }
+ },
+ "42532": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:46",
+   "top": "tennen",
+   "top_v": 0.74
+  },
+  "at": "2026-11-28T18:47:47",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:47",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.993,
+   "presented": "female"
+  }
+ },
+ "51309": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:50",
+   "top": "undere",
+   "top_v": 0.104
+  },
+  "at": "2026-11-28T18:47:50",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:50",
+   "model": "loli_design_Fpriorfan",
+   "state": "not loli-like",
+   "p": 0.0023,
+   "presented": "female"
+  }
+ },
+ "42537": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:52",
+   "top": "dandere",
+   "top_v": 0.854
+  },
+  "at": "2026-11-28T18:47:53",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:53",
+   "model": "loli_design_Fpriorfan",
+   "state": "not loli-like",
+   "p": 0.1806,
+   "presented": "male"
+  }
+ },
+ "11508": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:47:59",
+   "top": "genki",
+   "top_v": 1.0
+  },
+  "at": "2026-11-28T18:48:03",
+  "loli": {
+   "v": "wrong",
+   "at": "2026-11-28T18:48:03",
+   "model": "loli_design_Fpriorfan",
+   "state": "not loli-like",
+   "p": 0.0016,
+   "presented": "female"
+  }
+ },
+ "16037": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:06",
+   "top": "tennen",
+   "top_v": 0.996
+  },
+  "at": "2026-11-28T18:48:06",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:06",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9999,
+   "presented": "female"
+  }
+ },
+ "16039": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:10",
+   "top": "tsundere",
+   "top_v": 0.813
+  },
+  "at": "2026-11-28T18:48:11",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:11",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9956,
+   "presented": "female"
+  }
+ },
+ "16038": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:12",
+   "top": "bakadere",
+   "top_v": 0.939
+  },
+  "at": "2026-11-28T18:48:13",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:13",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9998,
+   "presented": "female"
+  }
+ },
+ "16040": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:15",
+   "top": "oujidere/ojou",
+   "top_v": 0.594
+  },
+  "at": "2026-11-28T18:48:15",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:15",
+   "model": "loli_design_Fpriorfan",
+   "state": "uncertain",
+   "p": 0.597,
+   "presented": "female"
+  }
+ },
+ "16041": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:18",
+   "top": "genki",
+   "top_v": 0.926
+  },
+  "at": "2026-11-28T18:48:19",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:19",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 1.0,
+   "presented": "female"
+  }
+ },
+ "16053": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:21",
+   "top": "bakadere",
+   "top_v": 0.424
+  },
+  "at": "2026-11-28T18:48:22",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:22",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9996,
+   "presented": "female"
+  }
+ },
+ "16042": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:23",
+   "top": "genki",
+   "top_v": 0.485
+  },
+  "at": "2026-11-28T18:48:24",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:24",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9989,
+   "presented": "male"
+  }
+ },
+ "16049": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:26",
+   "top": "himedere",
+   "top_v": 0.582
+  },
+  "at": "2026-11-28T18:48:27",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:27",
+   "model": "loli_design_Fpriorfan",
+   "state": "not loli-like",
+   "p": 0.051,
+   "presented": "male"
+  }
+ },
+ "16047": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:30",
+   "top": "kuudere",
+   "top_v": 0.961
+  },
+  "at": "2026-11-28T18:48:30",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:30",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9999,
+   "presented": "female"
+  }
+ },
+ "16050": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:34",
+   "top": "deredere",
+   "top_v": 0.482
+  },
+  "at": "2026-11-28T18:48:34",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:34",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9902,
+   "presented": "female"
+  }
+ },
+ "16044": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:35",
+   "top": "undere",
+   "top_v": 0.333
+  },
+  "at": "2026-11-28T18:48:36",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:36",
+   "model": "loli_design_Fpriorfan",
+   "state": "not loli-like",
+   "p": 0.1948,
+   "presented": "female"
+  }
+ },
+ "16043": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:39",
+   "top": "sadodere",
+   "top_v": 0.329
+  },
+  "at": "2026-11-28T18:48:40",
+  "loli": {
+   "v": "wrong",
+   "at": "2026-11-28T18:48:40",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9994,
+   "presented": "male"
+  }
+ },
+ "16046": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:45",
+   "top": "himedere",
+   "top_v": 0.16
+  },
+  "at": "2026-11-28T18:48:45",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:45",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9989,
+   "presented": "female"
+  }
+ },
+ "16048": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:48",
+   "top": "deredere",
+   "top_v": 0.444
+  },
+  "at": "2026-11-28T18:48:48",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:48",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 1.0,
+   "presented": "female"
+  }
+ },
+ "16051": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:52",
+   "top": "genki",
+   "top_v": 0.995
+  },
+  "at": "2026-11-28T18:48:52",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:52",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9593,
+   "presented": "female"
+  }
+ },
+ "16045": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:48:55",
+   "top": "bakadere",
+   "top_v": 0.883
+  },
+  "at": "2026-11-28T18:49:00",
+  "loli": {
+   "v": "wrong",
+   "at": "2026-11-28T18:49:00",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9986,
+   "presented": "female"
+  }
+ },
+ "16122": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:49:06",
+   "top": "tsundere",
+   "top_v": 0.968
+  },
+  "at": "2026-11-28T18:49:06",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:49:06",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9947,
+   "presented": "female"
+  }
+ },
+ "16060": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:49:08",
+   "top": "tennen",
+   "top_v": 0.085
+  },
+  "at": "2026-11-28T18:49:09",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:49:09",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9196,
+   "presented": "female"
+  }
+ },
+ "16052": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:49:14",
+   "top": "undere",
+   "top_v": 0.675
+  },
+  "at": "2026-11-28T18:49:15",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:49:15",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9955,
+   "presented": "female"
+  }
+ },
+ "16058": {
+  "personality": {
+   "v": "ok",
+   "at": "2026-11-28T18:49:17",
+   "top": "deredere",
+   "top_v": 0.698
+  },
+  "at": "2026-11-28T18:49:17",
+  "loli": {
+   "v": "ok",
+   "at": "2026-11-28T18:49:17",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9583,
+   "presented": "female"
+  }
+ },
+ "4909": {
+  "loli": {
+   "v": "wrong",
+   "at": "2026-11-28T18:49:27",
+   "model": "loli_design_Fpriorfan",
+   "state": "loli-like",
+   "p": 0.9673,
+   "presented": "male"
+  },
+  "at": "2026-11-28T18:49:27"
+ }
+}

@@ -1,0 +1,16 @@
+# local data (raw responses, main DB, images, pipeline working data) and the local archive
+data/
+archive/
+results/*.tmp
+
+# environment and secrets
+.venv/
+.env
+.env.*
+
+# Python / tooling
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.DS_Store

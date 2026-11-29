@@ -1,0 +1,57 @@
+# KazeYomi
+
+Personality (28 facets → 16 dere types) and loli / shota design of ~10.7k anime characters, read from evidence (bios,
+episode summaries, official art, fan tags), no LLM. Both models locked 2026-11-28. GitHub: `Kunuki/kazeyomi` (private).
+Overview and logs: Obsidian `KazeYomi/Project Overview.md` (`~/Documents/Obsidian Vault/KazeYomi/`).
+
+## Run / test
+
+- Setup `uv sync --all-extras`; CLI `uv run kazeyomi --help`; tests `uv run pytest`.
+- Review UI: `uv run kazeyomi review` (port 8770) over `results/kazeyomi.sqlite`: Review (my shows, both results per
+  character, ✓ / ✗ marks → `results/review_marks.json`), Characters, Types. Restart the server after Python changes; if a
+  UI change "isn't visible", ask for a hard reload first. New review needs go into these views, not new tabs.
+- Results DB: `uv run kazeyomi export` rebuilds it from `data/scratch/experiments.sqlite` + the main DB (schema in
+  `results/README.md`; keep it under 50 MB, it is tracked).
+- Locked model code: `pipeline/` (numbered steps, runbook `pipeline/README.md`, `run_personality.sh`, `run_loli.sh`).
+  Long runs: `nohup caffeinate -i -s bash pipeline/run_*.sh > data/logs/... &`; the laptop sleeps on lid close, so lid
+  open and AC power. Fetch jobs are resumable. Danbooru anonymous API: ~0.5–2 req/s (429 bursts above that).
+- Set `KAZEYOMI_CONTACT` in the shell for fetches (User-Agent contact); never write it into a file.
+
+## Data (all under `data/`, git-ignored; `archive/` is git-ignored too)
+
+- `data/db/anime.sqlite` main DB; `data/raw/` response cache; `data/images/` (~217 GB, `image.kind` = official_art /
+  fan_art / screenshot / ...; fan art is style noise); `data/scratch/dere/` pipeline working data (loli: `loli_v3/`);
+  `data/scratch/experiments.sqlite` every published run; `data/scratch/llm/` answers of the archived LLM system.
+- `archive/`: everything not approved (experiments, quality layers, LLM system, lab UI with the Changes tab, lab
+  notebook `archive/scratch_dere/README.md` with every experiment and number). Moved, not deleted.
+- Reviewer labels (test set only, never training input): `results/review_marks.json`,
+  `data/scratch/dere/loli_v3/reviewer_design_labels.json` (also in the results DB).
+
+## Definitions
+
+- Personality = 28 bipolar temperament facets with evidence from bios, episodes, images, fan tags; noisy-OR fusion with a
+  standard of proof; dere types are combinations of facet poles. Personalities are mixtures (no sparsity forcing).
+- Loli / shota = childlike DESIGN, not child age (adult and oppai lolis count); the design estimate uses no age at all.
+  Subtypes (true / teen / legal / oppai) come later from age, bio and body cues. Called at p ≥ 0.8, uncertain 0.2–0.8.
+- Loli vs shota follows how a character appears (presentation): its fan tag (`loli` + `oppai_loli` or `shota`) counts and
+  its word is displayed. Where look and recorded gender differ, both tags count; the word follows the look.
+
+## Hard rules
+
+- The repository holds only models that were checked and approved by me. Anything else goes to `archive/`.
+- Locked models (2026-11-28): personality and loli / shota design model F. `pipeline/lock.py` hash-guards them; never edit
+  locked files or relock without my explicit decision. A new version is built next to the locked one, compared
+  before / after on the same characters, and replaces it only once I accept.
+- No LLM inside the models. An LLM system (local Ollama only, no cloud APIs) may only exist as a separate system with
+  its own outputs, never merged.
+- One model for all characters: changes are corpus-wide; per-character actions are data corrections only.
+- Keep every bio detail (height, affiliation, ...); parse it into features, don't strip it.
+- Validation: franchise-grouped held-out split fixed before fitting; never train or tune on it; my labels are a test set.
+- Quality is never popularity.
+- For open modelling questions: brainstorm candidate measures first, plan after my comments.
+- Blocked sources (Anime-Planet, TV Tropes: 403): no browser spoofing; manual-ingest folders only.
+
+## Remote server
+
+Not used for this project. Only light HTTP fetch jobs would fit (2 vCPU / 2.5 GB); no NLI, image or LLM work. Ask
+before moving anything there.

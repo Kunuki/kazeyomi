@@ -1,0 +1,84 @@
+{
+  "_about": "Shows the reviewer knows well. Their characters with a bio are appended to the character set (common.top_characters) and the Review tab can filter to them. Patterns are SQL LIKE patterns on lower(title) / lower(title_english); every match (seasons, movies, specials) counts. A show with \"role\": \"contrast\" is review material the reviewer expects to score LOW (action shows); it is listed and reported like a focus show but marked as contrast. \"expect\" = the reviewer's expectation for the quality scores (high / mixed / low); used by 86_contrast.py only.",
+  "shows": [
+    {
+      "name": "Seitokai ni mo Ana wa Aru!",
+      "patterns": [
+        "%seitokai ni mo ana%"
+      ],
+      "expect": "high"
+    },
+    {
+      "name": "Lucky Star",
+      "patterns": [
+        "%lucky%star%"
+      ],
+      "expect": "high"
+    },
+    {
+      "name": "Tensei shitara Slime Datta Ken",
+      "patterns": [
+        "%tensei shitara slime%"
+      ],
+      "expect": "mixed"
+    },
+    {
+      "name": "Made in Abyss",
+      "patterns": [
+        "%made in abyss%"
+      ],
+      "expect": "mixed"
+    },
+    {
+      "name": "Shikanoko Nokonoko Koshitantan",
+      "patterns": [
+        "%shikanoko%"
+      ],
+      "expect": "mixed"
+    },
+    {
+      "name": "Chuunibyou demo Koi ga Shitai!",
+      "patterns": [
+        "%chuunibyou demo koi%"
+      ],
+      "expect": "high"
+    },
+    {
+      "name": "Shingeki no Kyojin",
+      "patterns": [
+        "%shingeki no kyojin%"
+      ],
+      "expect": "mixed"
+    },
+    {
+      "name": "Youjo Senki",
+      "patterns": [
+        "%youjo senki%"
+      ],
+      "expect": "mixed"
+    },
+    {
+      "name": "Redo of Healer",
+      "patterns": [
+        "%kaifuku jutsushi%"
+      ],
+      "expect": "mixed"
+    },
+    {
+      "name": "Naruto",
+      "patterns": [
+        "naruto%"
+      ],
+      "role": "contrast",
+      "expect": "low"
+    },
+    {
+      "name": "Dragon Ball",
+      "patterns": [
+        "dragon ball%"
+      ],
+      "role": "contrast",
+      "expect": "low"
+    }
+  ]
+}
