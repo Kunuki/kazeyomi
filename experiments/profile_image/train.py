@@ -206,9 +206,10 @@ class Data:
     def load(self) -> None:
         X, meta = CR.load_crops("train")
         self.n_shards = CR.n_shards()
-        self.X = torch.from_numpy(X).to(self.dev)  # uint8 n x 64 x 64 x 3, stays on the device
-        self.C = torch.from_numpy(build_cond(meta, self.cids, self.P, self.pres)).to(self.dev)
-        self.Cs = torch.from_numpy(build_cond(meta, self.cids, self.P, self.pres, self.perm)).to(self.dev)
+        self.X = torch.from_numpy(X)  # uint8 n x 64 x 64 x 3 in CPU memory (GPU memory is the scarce resource); batches are copied over
+        self.C = torch.from_numpy(build_cond(meta, self.cids, self.P, self.pres))
+        self.Cs = torch.from_numpy(build_cond(meta, self.cids, self.P, self.pres, self.perm))
+        self.cpu_gen = torch.Generator().manual_seed(SEED)
         self.n = X.shape[0]
         self.n_chars = meta["character_id"].n_unique()
         Xv, mv = CR.load_crops("validation")
@@ -226,14 +227,14 @@ class Data:
         return x.contiguous()
 
     def batch(self, bs: int, gen: torch.Generator, shuffled: bool = False) -> tuple[torch.Tensor, torch.Tensor]:
-        idx = torch.randint(0, self.n, (bs,), device=self.dev, generator=gen)
-        return self.batch_from(self.X[idx], True, gen), (self.Cs if shuffled else self.C)[idx]
+        idx = torch.randint(0, self.n, (bs,), generator=self.cpu_gen)
+        return self.batch_from(self.X[idx].to(self.dev), True, gen), (self.Cs if shuffled else self.C)[idx].to(self.dev)
 
 
 # ----------------------------------------------------------------------------- main loop
 
 
-DEFAULTS = {"ch": 64, "ch_mult": [1, 2, 4, 6], "dropout": 0.1, "batch": 32, "lr": 2e-4, "wd": 0.0, "warmup": 2000, "ema": 0.9995,
+DEFAULTS = {"ch": 64, "ch_mult": [1, 2, 4, 6], "dropout": 0.1, "batch": 16, "lr": 2e-4, "wd": 0.0, "warmup": 2000, "ema": 0.9995,
             "p_drop_profile": 0.12, "p_drop_nuisance": 0.05, "amp": True, "shuffled_every": 3, "shuffled_max_steps": 0,
             "sample_steps": 40, "sheet_guidance": [1.0, 3.0], "snapshot_every": 5000}
 
@@ -244,6 +245,7 @@ def main() -> None:
     ap.add_argument("--hours", type=float, default=72.0, help="wall-time cap over all resumes")
     ap.add_argument("--ckpt-minutes", type=float, default=60.0)
     ap.add_argument("--sample-minutes", type=float, default=180.0)
+    ap.add_argument("--first-sample-minutes", type=float, default=60.0, help="the first sheet comes earlier, then every --sample-minutes")
     ap.add_argument("--no-shuffled", action="store_true", help="main model only (the throughput test)")
     for k, v in DEFAULTS.items():
         if isinstance(v, bool):
@@ -345,7 +347,9 @@ def main() -> None:
         return True
 
     t_last = time.time()
-    t_ckpt = t_sheet = time.time()
+    t_ckpt = time.time()
+    t_sheet = time.time() - max(0.0, a.sample_minutes - a.first_sample_minutes) * 60
+    images_seen = CR.IMAGES.stat().st_mtime
     t_log = time.time()
     steps_at_log = main_t.step
     while elapsed < a.hours * 3600 and not stop["flag"] and not (run / "STOP").exists():
@@ -412,6 +416,14 @@ def main() -> None:
         if now - t_ckpt > a.ckpt_minutes * 60:
             checkpoint("periodic")
             t_ckpt = time.time()
+            try:  # the data set was rebuilt with more pictures (dataset/features.py): extract their crops (only the new ones)
+                if CR.IMAGES.stat().st_mtime != images_seen:
+                    time.sleep(30)  # let a rebuild finish writing
+                    images_seen = CR.IMAGES.stat().st_mtime
+                    CR.run()
+            except Exception as e:  # noqa: BLE001  (a half-written table: tried again at the next checkpoint)
+                log("crop refresh failed (%s); retrying at the next checkpoint", str(e)[:120])
+                images_seen = 0.0
             if CR.n_shards() != data.n_shards:
                 old = data.n
                 data.load()
