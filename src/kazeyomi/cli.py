@@ -209,6 +209,19 @@ def export(out: str = typer.Option(None, help="Output path (default: results/kaz
 
 
 @app.command()
+def dataset(contact: bool = typer.Option(True, "--contact/--no-contact", help="also write the contact sheet of 200 training pictures")) -> None:
+    """Build the profile data set v1 from the locked results: results/dataset_v1/*.parquet and data/dataset/v1/ (dataset/README.md)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("kazeyomi_dataset_build", config.PROJECT_ROOT / "dataset" / "build.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    s = mod.build(contact=contact)
+    for split, d in s["usable_by_split"].items():
+        typer.echo(f"{split}: {s['characters_by_split'][split]} characters, {d['pictures']} usable pictures of {d['characters']} characters {d['by_kind']}")
+
+
+@app.command()
 def resolve() -> None:
     """Re-run cross-source character resolution for unresolved records."""
     from .resolve import resolver

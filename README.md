@@ -52,7 +52,8 @@ portrait and no bio.
 
 | path | what |
 |---|---|
-| `results/` | the locked results database, its schema, the reviewer's marks |
+| `results/` | the locked results database, its schema, the reviewer's marks; `dataset_v1/`: the profile data set's label tables |
+| `dataset/` | `kazeyomi dataset`: the profile data set v1 built from the locked results (data card `dataset/README.md`) |
 | `pipeline/` | the locked model code (numbered steps, hash-guarded by `pipeline/lock.py`) and its runbook |
 | `src/kazeyomi/` | data acquisition (`sources/`, `resolve/`), the main DB layer, `kazeyomi export`, the review UI |
 | `docs/personality_lexicon.md` | the 28 facets and their descriptors |

@@ -16,6 +16,14 @@ Overview and logs: Obsidian `KazeYomi/Project Overview.md` (`~/Documents/Obsidia
   Long runs: `nohup caffeinate -i -s bash pipeline/run_*.sh > data/logs/... &`; the laptop sleeps on lid close, so lid
   open and AC power. Fetch jobs are resumable. Danbooru anonymous API: ~0.5–2 req/s (429 bursts above that).
 - Set `KAZEYOMI_CONTACT` in the shell for fetches (User-Agent contact); never write it into a file.
+- Profile data set v1: `uv run kazeyomi dataset` (~15 s, read-only on every input) → `results/dataset_v1/{characters,labels,
+  splits}.parquet` (tracked) + `data/dataset/v1/` (picture table, contact sheet; local). Data card `dataset/README.md`. Rules:
+  one character per picture (one face + tags agree + one linked character), identity-checked, ≤ 150 screenshots per
+  character, split by franchise (test = loli v3 held-out + every focus / contrast show franchise; never train or tune on it).
+  Use the text-only poles (`text_*`) as the honest target for picture models: the fused poles and the loli result already
+  contain picture evidence from the same embeddings.
+- Unapproved experiments (picture ↔ profile, `experiments/`) live on branch `experiments`; never merged without my OK.
+- When importing `pipeline/` modules, run with `PYTHONDONTWRITEBYTECODE=1` (no `__pycache__` in the locked folder).
 
 ## Data (all under `data/`, git-ignored; `archive/` is git-ignored too)
 
