@@ -22,7 +22,8 @@ Overview and logs: Obsidian `KazeYomi/Project Overview.md` (`~/Documents/Obsidia
 - `data/db/anime.sqlite` main DB; `data/raw/` response cache; `data/images/` (~217 GB, `image.kind` = official_art /
   fan_art / screenshot / ...; fan art is style noise); `data/scratch/dere/` pipeline working data (loli: `loli_v3/`);
   `data/scratch/experiments.sqlite` every published run; `data/scratch/llm/` answers of the archived LLM system.
-- `archive/`: everything not approved (experiments, quality layers, LLM system, lab UI with the Changes tab, lab
+- `archive/`: everything not approved (experiments, quality layers, the character design score dropped on 2026-12-01 as
+  not feasible (`archive/design_measure_2026-12-01/`), LLM system, lab UI with the Changes tab, lab
   notebook `archive/scratch_dere/README.md` with every experiment and number). Moved, not deleted.
 - Reviewer labels (test set only, never training input): `results/review_marks.json`,
   `data/scratch/dere/loli_v3/reviewer_design_labels.json` (also in the results DB).

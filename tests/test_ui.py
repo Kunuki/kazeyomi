@@ -142,3 +142,27 @@ def test_marks(server):
     assert m["408"]["note"] == "right" and m["408"]["loli"]["v"] == "ok" and m["409"]["loli"]["v"] == "ok"
     _post(server + "/api/mark", {"character_id": 409, "aspect": "loli", "value": None})
     assert "409" not in json.loads(_get(server + "/api/marks")[2])  # an entry with nothing left is removed
+
+
+def test_guest_rule():
+    """A character listed under a show is a guest when fewer of its credited anime belong to the show's world than not;
+    the world includes other-titled anime that >= 2 other cast members share (spin-offs, sequels, crossovers)."""
+    titles = {1: ("lucky☆star", ""), 2: ("lucky☆star ova", ""), 3: ("miyakawa-ke no kuufuku", ""), 4: ("suzumiya haruhi", ""),
+              5: ("haruhi 2", ""), 6: ("haruhi 3", ""), 7: ("kannagi", ""), 8: ("other show", ""),
+              30: ("youjo senki", "saga of tanya the evil"), 31: ("isekai quartet", ""), 32: ("isekai quartet 2", ""), 33: ("isekai quartet 3", "")}
+    credits = {"konata": {1, 2, 3, 7}, "hikage": {1, 3}, "hinata": {1, 3}, "haruhi": {1, 4, 5, 6}, "tie": {1, 8},
+               "narrator": {1} | set(range(100, 120)),
+               "tanya": {30, 31, 32, 33}, "visha": {30, 31, 32, 33}, "weiss": {30, 31, 32}}
+    titles.update({a: (f"unrelated {a}", "") for a in range(100, 120)})
+    ls = ui.guests_of(["%lucky%star%"], titles, credits, ["konata", "hikage", "hinata", "haruhi", "tie", "narrator"])
+    assert ls == {"haruhi", "narrator"}  # the spin-off counts for Konata / Hikage / Hinata (others share it); a 1:1 tie stays
+    ys = ui.guests_of(["%youjo senki%"], titles, credits, ["tanya", "visha", "weiss"])
+    assert ys == set()  # a crossover of the cast (Isekai Quartet) does not turn the cast into guests of their own show
+    assert ui.guests_of(["%youjo senki%"], titles, credits, ["tanya"], min_shared=2) == {"tanya"}  # alone, the crossover is outside
+    assert ui._like("%lucky%star%", "lucky☆star ova") and not ui._like("naruto%", "boruto: naruto next generations")
+
+
+def test_roster_without_guests(server):
+    r = json.loads(_get(server + "/api/roster")[2])
+    assert ui.show_guests() == {0: set()}  # the fixture's only show has no guests
+    assert r["worlds"][0]["n"] == sum(1 for row in r["rows"] if 0 in row[r["fields"].index("worlds")])

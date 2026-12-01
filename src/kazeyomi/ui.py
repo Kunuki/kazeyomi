@@ -19,6 +19,7 @@ import gzip
 import json
 import logging
 import mimetypes
+import re
 import sqlite3
 import threading
 import time
@@ -58,6 +59,55 @@ def _meta() -> dict[str, Any]:
     return {r["key"]: json.loads(r["value"]) for r in _rows("SELECT key, value FROM meta")}
 
 
+GUEST_MIN_SHARED = 2  # an anime outside a show's titles still belongs to its world when >= 2 other cast members are credited in it
+
+
+def _like(pattern: str, text: str) -> bool:
+    """SQL LIKE on lower-cased text: % = any run, _ = one character."""
+    rx = "^" + "".join(".*" if ch == "%" else "." if ch == "_" else re.escape(ch) for ch in pattern.lower()) + "$"
+    return re.match(rx, text or "", re.S) is not None
+
+
+def guests_of(patterns: list[str], titles: dict[int, tuple[str, str]], credits: dict[int, set[int]], cast: list[int],
+              min_shared: int = GUEST_MIN_SHARED) -> set[int]:
+    """The guests among one show's listed cast (see show_guests). titles: anime -> (title, English title), lower-cased."""
+    inside = {a for a, (t, te) in titles.items() if any(_like(q, t) or _like(q, te) for q in patterns)}
+    support: dict[int, int] = {}
+    for c in cast:
+        for a in credits.get(c, ()):
+            support[a] = support.get(a, 0) + 1
+    out = set()
+    for c in cast:
+        mine = credits.get(c, set())
+        world = sum(1 for a in mine if a in inside or support.get(a, 0) - 1 >= min_shared)
+        if world < len(mine) - world:
+            out.add(c)
+    return out
+
+
+def show_guests() -> dict[int, set[int]]:
+    """Characters listed under a show (show_character) that are only guests there, per show id. The results DB lists a
+    character under a show when it is credited in any anime whose title matches the show (cameos, crossovers). The show's
+    world = the anime whose title or English title matches the show's patterns (pipeline/focus_shows.json, read only), plus
+    every other anime in which at least GUEST_MIN_SHARED other members of the show's listed cast are credited (sequels and
+    spin-offs under other titles such as Boruto, crossovers of the cast such as Isekai Quartet). A character is a guest when
+    fewer of its credited anime belong to the show's world than not; ties stay. Empty without the patterns file."""
+    path = config.PROJECT_ROOT / "pipeline" / "focus_shows.json"
+    try:
+        pats = {x["name"]: [q.lower() for q in x.get("patterns", [])] for x in json.loads(path.read_text())["shows"]}
+    except (OSError, ValueError, KeyError):
+        return {}
+    titles = {r["anime_id"]: ((r["title"] or "").lower(), (r["title_english"] or "").lower()) for r in _rows("SELECT anime_id, title, title_english FROM anime")}
+    credits: dict[int, set[int]] = {}
+    for r in _rows("SELECT character_id, anime_id FROM character_anime"):
+        credits.setdefault(r["character_id"], set()).add(r["anime_id"])
+    casts: dict[int, list[int]] = {}
+    for r in _rows("SELECT show_id, character_id FROM show_character"):
+        casts.setdefault(r["show_id"], []).append(r["character_id"])
+    return {r["show_id"]: guests_of(pats[r["name"]], titles, credits, casts.get(r["show_id"], []))
+            for r in _rows("SELECT show_id, name FROM show") if pats.get(r["name"])}
+
+
 def roster() -> dict[str, Any]:
     """Compact rows for every character (cached until the results file changes)."""
     key = config.RESULTS_DB.stat().st_mtime
@@ -80,8 +130,10 @@ def roster() -> dict[str, Any]:
                    "ORDER BY ca.character_id, COALESCE(a.popularity, 0) DESC"):
         best.setdefault(r["character_id"], r)
     worlds: dict[int, list[int]] = {}
+    guests = show_guests()  # cameo / crossover credits: not listed under that show (still in the Characters view)
     for r in _rows("SELECT show_id, character_id FROM show_character ORDER BY show_id"):
-        worlds.setdefault(r["character_id"], []).append(r["show_id"])
+        if r["character_id"] not in guests.get(r["show_id"], ()):
+            worlds.setdefault(r["character_id"], []).append(r["show_id"])
     rows = []
     for r in _rows("SELECT c.character_id, c.name, c.native_name, c.thumb_image_id, c.rank, p.top_type, p.top_score, p.second_type, p.second_score, p.shape, "
                    "p.n_pronounced, l.state, l.p, l.presented, l.pictures, l.fan_share FROM character c JOIN personality p USING(character_id) "
@@ -99,8 +151,8 @@ def roster() -> dict[str, Any]:
                       "title", "anime_id", "worlds", "n_poles", "rank", "main"],
            "dere_types": types, "states": states, "loli_model": {"name": LOLI_MODEL, "about": meta["models"]["loli_design"]},
            "locked_at": meta["locked_at"], "rows": rows,
-           "worlds": [{"name": s["name"], "role": s["role"], "n": s["n"]} for s in
-                      _rows("SELECT s.name, s.role, count(sc.character_id) AS n FROM show s LEFT JOIN show_character sc USING(show_id) GROUP BY s.show_id ORDER BY s.show_id")]}
+           "worlds": [{"name": s["name"], "role": s["role"], "n": s["n"] - len(guests.get(s["show_id"], ()))} for s in
+                      _rows("SELECT s.show_id, s.name, s.role, count(sc.character_id) AS n FROM show s LEFT JOIN show_character sc USING(show_id) GROUP BY s.show_id ORDER BY s.show_id")]}
     with _lock:
         _cache["roster_key"] = key; _cache["roster"] = out
     return out
