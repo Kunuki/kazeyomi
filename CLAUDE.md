@@ -23,6 +23,13 @@ Overview and logs: Obsidian `KazeYomi/Project Overview.md` (`~/Documents/Obsidia
   Use the text-only poles (`text_*`) as the honest target for picture models: the fused poles and the loli result already
   contain picture evidence from the same embeddings.
 - Unapproved experiments (picture ↔ profile, `experiments/`) live on branch `experiments`; never merged without my OK.
+  Untagged MAL / AniList pictures: the WD-EVA02 tagger's `solo` probability (from the stored embedding) stands in for tags.
+  Extra checks for more pictures: `dataset/features.py` (background, resumable; output `data/dataset/features/`, never
+  `data/scratch/dere/`; identity uses the locked references).
+- Profile → image pilot (`experiments/profile_image/`): limits fixed by the plan: only general-rated solo pictures
+  (Danbooru rating general, MAL / AniList portraits, general-rated screenshots), no fan art, no sensitive-rated pictures; the
+  lewdness and flirtation facets are not in the conditioning (26 facets); the loli / shota result is not a generation control
+  or input. It draws characters, it is not a tool for sexualised pictures.
 - When importing `pipeline/` modules, run with `PYTHONDONTWRITEBYTECODE=1` (no `__pycache__` in the locked folder).
 
 ## Data (all under `data/`, git-ignored; `archive/` is git-ignored too)
