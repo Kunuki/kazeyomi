@@ -15,7 +15,9 @@ Phase "embed" (MPS): WD-EVA02 pre-logits of the pictures that passed (one face, 
 Everything is written under data/dataset/features/ (never into data/scratch/dere/). Resumable per shard.
 
 usage: nohup caffeinate -i -s uv run python -u dataset/features.py > data/logs/dataset_features.log 2>&1 &
-       uv run python dataset/features.py --phase faces|embed|all [--limit N]   (--verify-only: rebuild the references and stop)
+       uv run python dataset/features.py --phase faces|embed|all [--limit N] [--embed-batch 8]   (--verify-only: rebuild the
+       references and stop). When a GPU job runs alongside, run the phases as separate processes (faces, then embed with a small
+       batch): the face phase's process holds several GB that the embedding does not need.
 Log lines: "faces N/M (x img/s)" and "embed N/M (x img/s)".
 """
 from __future__ import annotations
@@ -397,6 +399,7 @@ def main() -> None:
     ap.add_argument("--phase", default="all", choices=["faces", "embed", "all"])
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--verify-only", action="store_true")
+    ap.add_argument("--embed-batch", type=int, default=16, help="pictures per WD-EVA02 batch (smaller uses less GPU memory)")
     a = ap.parse_args()
     if a.verify_only:
         from imgutils.metrics import ccip_default_threshold
@@ -406,7 +409,7 @@ def main() -> None:
     if a.phase in ("faces", "all"):
         phase_faces(a.limit)
     if a.phase in ("embed", "all"):
-        phase_embed(a.limit)
+        phase_embed(a.limit, batch=a.embed_batch)
     log("features finished")
 
 
