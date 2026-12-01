@@ -47,6 +47,15 @@ SCRATCH = config.DATA_DIR / "scratch" / "dere"
 OUT_LOCAL = config.DATA_DIR / "dataset" / VERSION
 OUT_REPO = config.RESULTS_DIR / f"dataset_{VERSION}"
 EMB_STORES = ("wd_eva02_mps", "danbooru_solo")  # WD-EVA02 pre-logits; the first store wins for a picture in both
+FEATURES = config.DATA_DIR / "dataset" / "features"  # checks the data set added itself (dataset/features.py), never the locked data
+FEATURE_STORE = "dataset_features"  # emb_store name of the embeddings under FEATURES / "emb"
+TAGGER_SOLO_MIN = 0.5  # untagged pictures (MAL, AniList): the WD-EVA02 tagger's own `solo` probability stands in for the tags
+
+
+def emb_file(store: str, shard: int) -> Path:
+    """The .npy file that holds a picture's WD-EVA02 pre-logits (row emb_row)."""
+    base = FEATURES / "emb" if store == FEATURE_STORE else SCRATCH / "emb" / store
+    return base / f"emb_{int(shard):04d}.npy"
 
 # ----------------------------------------------------------------------------- the solo rule (one character per picture)
 
@@ -326,7 +335,7 @@ def _identity() -> pl.DataFrame:
     }, schema_overrides={"id_x1": pl.Int64, "id_y1": pl.Int64, "id_x2": pl.Int64, "id_y2": pl.Int64})
 
 
-def _embedding_index() -> pl.DataFrame:
+def _embedding_index(use_features: bool = True) -> pl.DataFrame:
     """Where each picture's WD-EVA02 pre-logits (1024-d, float16) are stored: data/scratch/dere/emb/<emb_store>/emb_<shard>.npy row
     <row>. Two stores, same model and preprocessing: wd_eva02_mps (20_embed_images.py) and danbooru_solo (64_embed_solo.py)."""
     import importlib
@@ -338,10 +347,45 @@ def _embedding_index() -> pl.DataFrame:
                                              pl.col("row").cast(pl.Int64).alias("emb_row")) for store in EMB_STORES]
     finally:
         sys.path.remove(str(ROOT / "pipeline"))
+    fe = sorted((FEATURES / "emb").glob("index_*.parquet")) if use_features else []
+    if fe:
+        parts.append(pl.concat([pl.read_parquet(p) for p in fe]).select(pl.col("image_id").cast(pl.Int64), pl.lit(FEATURE_STORE).alias("emb_store"),
+                                                                          pl.col("shard").cast(pl.Int64).alias("emb_shard"), pl.col("row").cast(pl.Int64).alias("emb_row")))
     return pl.concat(parts).unique("image_id", keep="first")  # a picture is in one store only (64 skipped what 20 had embedded)
 
 
-def build_images(main_db: Path, cids: set[int], check_files: bool = True) -> pl.DataFrame:
+def _feature_checks() -> pl.DataFrame | None:
+    """Face detection and identity verdicts added by dataset/features.py (pictures the locked pipeline never checked)."""
+    parts = sorted((FEATURES / "faces").glob("faces_*.parquet"))
+    if not parts:
+        return None
+    f = pl.concat([pl.read_parquet(p) for p in parts]).filter(pl.col("n_faces").is_not_null()).unique("image_id", keep="first")
+    return f.select("image_id", pl.col("n_faces").alias("f_n_faces"), *[pl.col(f"face_{c}").alias(f"f_{c}") for c in ("x1", "y1", "x2", "y2")],
+                    pl.col("identity").alias("f_identity"), pl.col("identity_dist").alias("f_identity_dist"))
+
+
+def tagger_solo(df: pl.DataFrame) -> np.ndarray:
+    """The WD-EVA02 tagger's `solo` probability from each picture's stored embedding (its classification head applied to the
+    pre-logits, weights from the local cache); NaN without an embedding."""
+    from huggingface_hub import hf_hub_download
+    from safetensors import safe_open
+    import csv
+
+    repo = "SmilingWolf/wd-eva02-large-tagger-v3"
+    with open(hf_hub_download(repo, "selected_tags.csv", local_files_only=True), newline="") as fh:
+        j = [r["name"] for r in csv.DictReader(fh)].index("solo")
+    with safe_open(hf_hub_download(repo, "model.safetensors", local_files_only=True), framework="np") as fh:
+        w, b = fh.get_tensor("head.weight")[j].astype(np.float64), float(fh.get_tensor("head.bias")[j])
+    out = np.full(df.height, np.nan)
+    sub = df.with_row_index("_i").filter(pl.col("emb_shard").is_not_null())
+    for (store, shard), g in sub.group_by(["emb_store", "emb_shard"]):
+        E = np.load(emb_file(store, shard), mmap_mode="r")
+        x = np.asarray(E[g["emb_row"].to_numpy()], dtype=np.float64)
+        out[g["_i"].to_numpy()] = 1.0 / (1.0 + np.exp(-(x @ w + b)))
+    return out
+
+
+def build_images(main_db: Path, cids: set[int], check_files: bool = True, use_features: bool = True) -> pl.DataFrame:
     con = _ro(main_db)
     log("pictures: reading the image table")
     q = ("SELECT image_id, character_id, kind, source, source_id, local_path, source_url, width, height, tags_json FROM image "
@@ -377,7 +421,26 @@ def build_images(main_db: Path, cids: set[int], check_files: bool = True) -> pl.
                                     "tags_reason": pl.Utf8, "n_character_tags": pl.Int64, "n_linked_characters": pl.Int64,
                                     "n_faces_provider": pl.Int64}, orient="row")
     log("pictures: %d rows; joining embeddings, face detections and the identity check", df.height)
-    df = df.join(_embedding_index(), on="image_id", how="left").join(_face_detections(), on="image_id", how="left").join(_identity(), on="image_id", how="left")
+    df = df.join(_embedding_index(use_features), on="image_id", how="left").join(_face_detections(), on="image_id", how="left").join(_identity(), on="image_id", how="left")
+    fc = _feature_checks() if use_features else None
+    if fc is not None:  # pictures the locked pipeline never checked: the data set's own checks (same detector, locked references)
+        df = df.join(fc, on="image_id", how="left").with_columns(
+            pl.coalesce("n_faces", "f_n_faces").alias("n_faces"),
+            pl.when(pl.col("face_pass").is_null() & pl.col("f_n_faces").is_not_null()).then(pl.lit("dataset_features")).otherwise(pl.col("face_pass")).alias("face_pass"),
+            pl.coalesce("identity", "f_identity").alias("identity"), pl.coalesce("identity_dist", "f_identity_dist").alias("identity_dist"),
+            *[pl.coalesce(f"det_{c}", f"f_{c}").alias(f"det_{c}") for c in ("x1", "y1", "x2", "y2")],
+            *[pl.when(pl.col("f_identity") == "matched").then(pl.col(f"f_{c}")).otherwise(pl.col(f"id_{c}")).alias(f"id_{c}") for c in ("x1", "y1", "x2", "y2")],
+        ).drop([c for c in df.join(fc, on="image_id", how="left").columns if c.startswith("f_")])
+        log("pictures: %d checks added by dataset/features.py", fc.height)
+    # untagged pictures (MAL, AniList): the tagger's own solo prediction stands in for the tags
+    p_solo = tagger_solo(df)
+    df = df.with_columns(pl.Series("tagger_p_solo", np.round(p_solo, 4)))
+    untagged = pl.col("tags_solo").is_null() & pl.col("tagger_p_solo").is_not_nan() & pl.col("source").is_in(["mal", "anilist"])
+    df = df.with_columns(
+        pl.when(untagged).then(pl.col("tagger_p_solo") >= TAGGER_SOLO_MIN).otherwise(pl.col("tags_solo")).alias("tags_solo"),
+        pl.when(untagged & (pl.col("tagger_p_solo") < TAGGER_SOLO_MIN)).then(pl.lit(f"tagger: solo p < {TAGGER_SOLO_MIN}")).otherwise(pl.col("tags_reason")).alias("tags_reason"),
+        untagged.alias("tags_from_tagger"),
+    )
     df = df.with_columns(
         pl.col("emb_shard").is_not_null().alias("has_embedding"),
         # the verified face where the identity check matched one, else the detector's dominant face
@@ -438,7 +501,8 @@ def summarise(img: pl.DataFrame, chars: pl.DataFrame) -> dict:
             "with_embedding": g.filter(pl.col("has_embedding")).height, "face_checked": fcheck.height, "face_checked_characters": chars_with(fcheck),
             "tags_not_solo_all": g.filter(pl.col("tags_solo") == False).height,  # noqa: E712
             "solo_rule_removes": fcheck.height - solo.height, "solo_rule_removes_characters": chars_with(fcheck) - chars_with(solo),
-            "solo_removed_by_tags": fcheck.filter(pl.col("tags_solo") == False).height,  # noqa: E712
+            "solo_removed_by_tags": fcheck.filter((pl.col("tags_solo") == False) & ~pl.col("tags_from_tagger")).height,  # noqa: E712
+            "solo_removed_by_tagger": fcheck.filter((pl.col("tags_solo") == False) & pl.col("tags_from_tagger")).height,  # noqa: E712
             "solo_removed_by_link": fcheck.filter(TAGS_OK & (pl.col("n_linked_characters") > 1)).height,  # noqa: E712
             "solo_removed_by_faces_only": fcheck.filter(TAGS_OK & (pl.col("n_linked_characters") == 1) & (pl.col("n_faces") != 1)).height,  # noqa: E712
             "solo": solo.height, "solo_characters": chars_with(solo),
@@ -504,7 +568,7 @@ def contact_sheet(img: pl.DataFrame, chars: pl.DataFrame, path: Path, n: int = 2
 # ----------------------------------------------------------------------------- main
 
 
-def build(contact: bool = True, check_files: bool = True) -> dict:
+def build(contact: bool = True, check_files: bool = True, use_features: bool = True) -> dict:
     t0 = time.time()
     OUT_LOCAL.mkdir(parents=True, exist_ok=True)
     OUT_REPO.mkdir(parents=True, exist_ok=True)
@@ -515,7 +579,7 @@ def build(contact: bool = True, check_files: bool = True) -> dict:
     chars, splits, split_info = build_characters(res)
     res.close()
     log("pictures")
-    img = build_images(config.DB_PATH, set(chars["character_id"].to_list()), check_files=check_files)
+    img = build_images(config.DB_PATH, set(chars["character_id"].to_list()), check_files=check_files, use_features=use_features)
     img = img.join(chars.select("character_id", "split"), on="character_id", how="left")
     usable_n = img.filter(pl.col("usable")).group_by("character_id").agg(
         pl.len().alias("usable_pictures"),
@@ -556,8 +620,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--no-contact", action="store_true", help="skip the contact sheet")
     ap.add_argument("--no-file-check", action="store_true", help="do not check that usable pictures exist on disk")
+    ap.add_argument("--no-features", action="store_true", help="ignore the checks added by dataset/features.py (data/dataset/features/)")
     a = ap.parse_args()
-    s = build(contact=not a.no_contact, check_files=not a.no_file_check)
+    s = build(contact=not a.no_contact, check_files=not a.no_file_check, use_features=not a.no_features)
     print(json.dumps({k: s[k] for k in ("characters_by_split", "franchises_by_split", "usable_by_split")}, indent=1))
 
 

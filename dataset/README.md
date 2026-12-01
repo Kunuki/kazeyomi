@@ -109,11 +109,11 @@ franchise is in two splits (checked by the builder and in `tests/test_dataset.py
 
 | split | franchises | characters | usable pictures | characters with a usable picture | official art | screenshots |
 |---|---|---|---|---|---|---|
-| train | 925 | 6,858 | 35,352 | 6,589 | 33,060 | 2,292 |
-| validation | 103 | 772 | 3,805 | 738 | 3,631 | 174 |
-| test | 269 (256 held out, 11 focus, 2 contrast) | 3,097 | 13,325 | 2,897 | 12,413 | 912 |
+| train | 925 | 6,858 | 34,227 | 6,560 | 31,935 | 2,292 |
+| validation | 103 | 772 | 3,702 | 736 | 3,528 | 174 |
+| test | 269 (256 held out, 11 focus, 2 contrast) | 3,097 | 12,894 | 2,861 | 11,982 | 912 |
 
-503 characters have no usable picture. Usable pictures per character: median 5, 90th percentile 8, most 64.
+570 characters have no usable picture. Usable pictures per character: median 4, 90th percentile 8, most 63.
 
 ## images.parquet
 
@@ -124,11 +124,12 @@ One row per picture of a scored character (`image` rows of kind official_art, fa
 | `image_id`, `character_id`, `kind`, `source`, `local_path`, `source_url`, `width`, `height` | from the main DB |
 | `rating` | `g` (general) / `s` (sensitive): Danbooru official art and screenshots (fancaps); null where unknown (MAL, AniList, fan art) |
 | `tags_solo`, `tags_reason` | do the tags agree on one character (null: no tags), and the first disagreeing tag |
+| `tagger_p_solo`, `tags_from_tagger` | the WD-EVA02 tagger's `solo` probability from the stored embedding (NaN without one); whether it stood in for missing tags (MAL, AniList) |
 | `n_character_tags` | Danbooru character tags; screenshots: the tagger's character tags |
 | `n_linked_characters` | characters in the main DB linked to the same picture (same source and URL) |
 | `n_faces_provider` | screenshots only: the face count the fancaps data set ships (not used by the rules) |
-| `emb_store`, `emb_shard`, `emb_row`, `has_embedding` | WD-EVA02 pre-logits (1024-d float16) at `data/scratch/dere/emb/<emb_store>/emb_<shard:04d>.npy`, row `emb_row` |
-| `face_checked`, `n_faces`, `face_pass` | our face detection (imgutils `detect_faces`, run by 23_parts.py or 101_v3_identity.py) and its face count |
+| `emb_store`, `emb_shard`, `emb_row`, `has_embedding` | WD-EVA02 pre-logits (1024-d float16) at `data/scratch/dere/emb/<emb_store>/emb_<shard:04d>.npy`, row `emb_row`; store `dataset_features`: `data/dataset/features/emb/` (`build.emb_file`) |
+| `face_checked`, `n_faces`, `face_pass` | our face detection (imgutils `detect_faces`, run by 23_parts.py, 101_v3_identity.py, or `dataset_features` = dataset/features.py) and its face count |
 | `face_x1`, `face_y1`, `face_x2`, `face_y2` | the face box in original pixels (detector box widened by 8%): the identity-verified face where there is one, else the dominant detected face |
 | `identity`, `identity_dist` | v3 identity check (CCIP): `matched` / `dropped` / `noref` / null (not checked), and the CCIP distance to the character's reference |
 | `solo`, `capped`, `usable`, `reason` | the rules below; `reason` is the first rule a picture fails (null when usable) |
@@ -148,8 +149,13 @@ One row per picture of a scored character (`image` rows of kind official_art, fa
    character tags, 0 or 1). The list was chosen from the count and group tags that occur in the data;
 3. the picture is linked to one character only (a Danbooru post tagged with two characters, a screenshot frame linked to two).
 
-MAL and AniList pictures have no tags: the face count and the link decide. Every screenshot in the main DB already carries `solo`
-(the fancaps import selected solo frames).
+MAL and AniList pictures have no tags: the WD-EVA02 tagger's own `solo` probability, computed from the stored embedding with the
+tagger's classification head (local weights), stands in for them: below 0.5 the picture is not solo (added 2026-12-01). Why: on 300
+random usable pictures about 4 showed a second figure next to the one detected face (a crowd behind the character, a second head at
+the edge, a ghosted second figure); the tagger rule caught the 3 untagged ones (MAL / AniList), flagging 8 untagged pictures in
+all. Human Danbooru tags beat the tagger (its 2 Danbooru flags in the sample were single characters), and a head count (≥ 2 heads)
+caught only 2 of the 4 with 3 false flags, so neither is used. The rule removes 534 AniList and 2,168 MAL face-checked pictures
+(1,659 that were usable). Every screenshot in the main DB already carries `solo` (the fancaps import selected solo frames).
 
 **Identity.** Only pictures whose face passes the v3 identity check (`identity == "matched"`): the CCIP feature of the face is
 within the library's same-character threshold of the character's reference (its portrait faces grown with agreeing single-face
@@ -164,13 +170,13 @@ solo and identity rules. With the current features no character has more than 48
 
 | kind / source | pictures (characters) | face-checked | solo rule removes: pictures (characters left with none) | identity removes | usable (characters) |
 |---|---|---|---|---|---|
-| official art / AniList | 10,371 (10,371) | 10,369 | 1,143 (1,143): faces ≠ 1 | 446 (446) | 8,780 (8,780) |
-| official art / MAL | 54,453 (10,477) | 44,891 | 3,941 (473): faces ≠ 1 | 4,478 (28) | 36,472 (9,976) |
+| official art / AniList | 10,371 (10,371) | 10,369 | 1,507 (1,507): tagger 534, faces 973 | 421 (421) | 8,441 (8,441) |
+| official art / MAL | 54,453 (10,477) | 44,891 | 5,505 (535): tagger 2,168, faces 3,337 | 4,234 (34) | 35,152 (9,908) |
 | official art / Danbooru | 211,880 (6,313) | 39,343 | 33,223 (3,582): tags 32,049, link 547, faces 627 | 2,268 (669) | 3,852 (2,057): g 1,727, s 2,125 |
 | screenshot / fancaps | 718,970 (788) | 7,910 | 2,426 (56): tags 343, faces 2,083 | 2,106 (206) | 3,378 (526): g 1,880, s 1,498 |
 | fan art / Danbooru | 21,684 (3,673) | 0 | – | – | 0 |
 
-Usable: 52,482 pictures of 10,224 characters.
+Usable: 50,823 pictures of 10,157 characters (52,482 before the tagger rule).
 
 ## Pictures without the features the rules need
 
@@ -186,11 +192,18 @@ their tags agree and one character is linked:
   83,093 after the 150 cap, 299,006 general-rated).
 
 Measured on this Mac: face detection about 19 pictures/s, CCIP identity feature about 7 faces/s (CPU, ONNX), WD-EVA02 embedding
-about 3 pictures/s (MPS). Checking the Danbooru and fan-art posts would take about 2 hours, the capped screenshots about 4.
+about 3 pictures/s in float32, 8.6 with float16 autocast (MPS).
+
+**Adding checks (`dataset/features.py`, background job, resumable).** For the general-rated solo-tagged Danbooru official art
+(16,773 posts) and the general-rated solo screenshots (per character in the cap order, until the 150-per-character cap is filled),
+it runs the locked pipeline's face detection and the identity check against the **locked references** (each character's reference
+rebuilt exactly as the v3 identity run built it; the rebuild reproduces all 82,286 locked verdicts), then embeds the pictures that
+pass with WD-EVA02 (float16 autocast, cosine to float32 ≥ 0.99999). Output under `data/dataset/features/`; `build.py` picks it up
+(`--no-features` ignores it). The tables committed with this card were built without it.
 
 ## For the generative pilot (Stage 2)
 
-Every usable picture has a face box. General-rated usable pictures: AniList 8,780 and MAL 36,472 portraits (no rating stored;
+Every usable picture has a face box. General-rated usable pictures: AniList 8,441 and MAL 35,152 portraits (no rating stored;
 character portraits), Danbooru official art 1,727 (`g`), screenshots 1,880 (`g`).
 
 ## Reproducing
