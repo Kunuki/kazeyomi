@@ -87,9 +87,10 @@ def shuffle_map(chars: pl.DataFrame, seed: int = SEED) -> dict[int, int]:
     return dict(zip(tr.tolist(), rng.permutation(tr).tolist()))
 
 
-def sheet_conditions(labels: pl.DataFrame, chars: pl.DataFrame, n_chars: int = 8) -> tuple[np.ndarray, list[str]]:
+def sheet_conditions(labels: pl.DataFrame, chars: pl.DataFrame, n_chars: int = 8) -> tuple[np.ndarray, list[str], list[int]]:
     """Fixed sampling inputs for the monitoring sheets: 8 test characters' profiles (each with its presentation, official art) and
-    single-pole pairs (all other facets 0) for SHEET_FACETS, female and male. Returns (cond, captions)."""
+    single-pole pairs (all other facets 0) for SHEET_FACETS, female and male. Returns (cond, captions, noise group): the +1 and
+    -1 of a pair share their noise, so the pair differs only in that facet."""
     cids, P, fs = profiles(labels)
     have = set()
     for p in sorted(CR.CROPS.glob("meta_*.parquet")):
@@ -97,18 +98,21 @@ def sheet_conditions(labels: pl.DataFrame, chars: pl.DataFrame, n_chars: int = 8
     test = chars.filter(pl.col("character_id").is_in(list(have))).sort("character_id")
     pick = test.sample(min(n_chars, test.height), seed=SEED)
     pos = {c: i for i, c in enumerate(cids)}
-    conds, caps = [], []
+    conds, caps, groups = [], [], []
     for c, name, pres in pick.select("character_id", "name", "presentation").iter_rows():
         conds.append(np.concatenate([P[pos[c]], [1.0, 0.0] if pres == "female" else [0.0, 1.0], [1.0, 0.0]]))
         caps.append(f"{name} ({pres[0]})")
-    for f in SHEET_FACETS:
-        for pres in ("female", "male"):
+        groups.append(len(groups))
+    g0 = len(groups)
+    for i, f in enumerate(SHEET_FACETS):
+        for j, pres in enumerate(("female", "male")):
             for sign in (1.0, -1.0):
                 v = np.zeros(len(fs), np.float32)
                 v[fs.index(f)] = sign
                 conds.append(np.concatenate([v, [1.0, 0.0] if pres == "female" else [0.0, 1.0], [1.0, 0.0]]))
                 caps.append(f"{f}{'+' if sign > 0 else '-'} ({pres[0]})")
-    return np.stack(conds).astype(np.float32), caps
+                groups.append(g0 + 2 * i + j)
+    return np.stack(conds).astype(np.float32), caps, groups
 
 
 # ----------------------------------------------------------------------------- training state
@@ -167,9 +171,12 @@ def val_loss(net, X: torch.Tensor, C: torch.Tensor, dev: str) -> float:
     """Fixed noise and times: comparable across steps and between the two models."""
     g = torch.Generator(device=dev).manual_seed(SEED)
     tot = 0.0
-    for s in range(0, X.shape[0], 256):
-        x = X[s:s + 256]
-        tot += float(M.flow_loss(net, x, C[s:s + 256], torch.ones(x.shape[0], device=dev), g)) * x.shape[0]
+    for s in range(0, X.shape[0], 32):  # small chunks: the MPS allocator keeps whatever peak it reached
+        x = X[s:s + 32]
+        with torch.autocast(dev, dtype=torch.bfloat16, enabled=dev == "mps"):
+            tot += float(M.flow_loss(net, x, C[s:s + 32], torch.ones(x.shape[0], device=dev), g)) * x.shape[0]
+    if dev == "mps":
+        torch.mps.empty_cache()
     return tot / max(1, X.shape[0])
 
 
@@ -281,9 +288,10 @@ def main() -> None:
         history = saved.get("history", [])
         log("resumed at step %d (shuffled %d), %.2f h used", main_t.step, shuf_t.step if shuf_t else 0, elapsed / 3600)
     gen = torch.Generator(device=dev).manual_seed(SEED + main_t.step)
-    sheet_c, sheet_caps = sheet_conditions(labels, chars)
+    sheet_c, sheet_caps, sheet_groups = sheet_conditions(labels, chars)
     sheet_c = torch.from_numpy(sheet_c).to(dev)
-    sheet_noise = torch.randn((len(sheet_caps), 3, 64, 64), generator=torch.Generator().manual_seed(SEED)).to(dev)
+    base_noise = torch.randn((max(sheet_groups) + 1, 3, 64, 64), generator=torch.Generator().manual_seed(SEED))
+    sheet_noise = base_noise[torch.tensor(sheet_groups)].to(dev)  # a single-pole pair shares its noise
     (run / "config.json").write_text(json.dumps({**cfg, "params": M.n_params(main_t.net), "facets": data.facets,
                                                  "excluded_facets": list(M.EXCLUDED_FACETS), "device": dev}, indent=1))
     log("device %s; %d train crops of %d characters; validation %d; model %.1f M parameters; config %s", dev, data.n, data.n_chars,
@@ -305,11 +313,14 @@ def main() -> None:
                 continue
             imgs, caps = [], []
             for w in cfg["sheet_guidance"]:
-                x = M.sample(t.ema, sheet_c, guidance=w, steps=cfg["sample_steps"], noise=sheet_noise)
+                x = torch.cat([M.sample(t.ema, sheet_c[s:s + 12], guidance=w, steps=cfg["sample_steps"], noise=sheet_noise[s:s + 12])
+                               for s in range(0, sheet_c.shape[0], 12)])
                 imgs.append(to_images(x))
                 caps += [f"w{w:g} {c}" for c in sheet_caps]
             save_sheet(np.concatenate(imgs), caps, run / "samples" / f"{name}_step{t.step:07d}.png",
                        title=f"{name} step {t.step}, EMA, guidance {cfg['sheet_guidance']}; first 8 per block: test characters, then single-pole pairs")
+        if dev == "mps":
+            torch.mps.empty_cache()
         log("sample sheets at step %d", main_t.step)
 
     def snapshot(name: str, t: Trainer) -> None:
@@ -394,7 +405,8 @@ def main() -> None:
             rec = {"step": main_t.step, "loss": float(main_t.loss_sum) / max(1, main_t.loss_n), "shuffled_step": shuf_t.step if shuf_t else 0,
                    "shuffled_loss": (float(shuf_t.loss_sum) / max(1, shuf_t.loss_n)) if shuf_t else None, "steps_per_s": rate,
                    "img_per_s": rate * cfg["batch"] * (1 + (1 / cfg["shuffled_every"] if shuf_t else 0)), "hours": elapsed / 3600,
-                   "mem_gb": (torch.mps.driver_allocated_memory() / 1e9) if dev == "mps" else None}
+                   "mem_gb": (torch.mps.driver_allocated_memory() / 1e9) if dev == "mps" else None,
+                   "tensor_gb": (torch.mps.current_allocated_memory() / 1e9) if dev == "mps" else None}
             if main_t.step % 2000 == 0 and data.Xv is not None:
                 rec["val_loss"] = val_loss(main_t.ema, data.Xv, data.Cv, dev)
                 if shuf_t:
@@ -404,9 +416,9 @@ def main() -> None:
             if shuf_t:
                 shuf_t.loss_sum = shuf_t.loss_n = 0
             left = max(0.0, a.hours * 3600 - elapsed)
-            log("step %d (shuffled %d) loss %.4f%s %.2f steps/s (%.0f img/s) mem %.1f GB, %.2f h used, %.1f h left (~%d more steps)%s",
+            log("step %d (shuffled %d) loss %.4f%s %.2f steps/s (%.0f img/s) mem %.1f GB (tensors %.1f), %.2f h used, %.1f h left (~%d more steps)%s",
                 main_t.step, rec["shuffled_step"], rec["loss"], f" / {rec['shuffled_loss']:.4f}" if shuf_t else "", rate, rec["img_per_s"],
-                rec["mem_gb"] or 0, elapsed / 3600, left / 3600, int(left * rate),
+                rec["mem_gb"] or 0, rec["tensor_gb"] or 0, elapsed / 3600, left / 3600, int(left * rate),
                 f"; val {rec['val_loss']:.4f}" + (f" / {rec['shuffled_val_loss']:.4f}" if shuf_t else "") if "val_loss" in rec else "")
             t_log = time.time()
             steps_at_log = main_t.step
