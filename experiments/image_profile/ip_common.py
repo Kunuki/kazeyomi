@@ -21,6 +21,7 @@ LABELS = ROOT / "results" / "dataset_v1" / "labels.parquet"
 CHARACTERS = ROOT / "results" / "dataset_v1" / "characters.parquet"
 IMAGES = ROOT / "data" / "dataset" / "v1" / "images.parquet"
 EMB_ROOT = ROOT / "data" / "scratch" / "dere" / "emb"
+FEATURE_EMB = ROOT / "data" / "dataset" / "features" / "emb"
 LEXICON = ROOT / "pipeline" / "lexicon_curated.json"  # read-only: the locked dere type definitions
 OUT = ROOT / "data" / "experiments" / "image_profile"
 SEED = 20261201
@@ -145,7 +146,8 @@ def load_embeddings(pics: pl.DataFrame, emb_root: Path = EMB_ROOT) -> np.ndarray
     """(n x 1024) float32 WD-EVA02 pre-logits of the given pictures, in row order."""
     X = None
     for (store, shard), g in pics.with_row_index("_i").group_by(["emb_store", "emb_shard"]):
-        E = np.load(emb_root / store / f"emb_{int(shard):04d}.npy", mmap_mode="r")
+        base = FEATURE_EMB if store == "dataset_features" else emb_root / store  # dataset/features.py writes its own store
+        E = np.load(base / f"emb_{int(shard):04d}.npy", mmap_mode="r")
         if X is None:
             X = np.zeros((pics.height, E.shape[1]), dtype=np.float32)
         X[g["_i"].to_numpy()] = np.asarray(E[g["emb_row"].to_numpy()], dtype=np.float32)
