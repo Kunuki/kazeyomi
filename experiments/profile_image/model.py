@@ -155,7 +155,7 @@ def flow_loss(net: nn.Module, x0: torch.Tensor, cond: torch.Tensor, has_profile:
 
 @torch.no_grad()
 def sample(net: nn.Module, cond: torch.Tensor, guidance: float = 1.0, steps: int = 40, generator=None, noise: torch.Tensor | None = None,
-           heun: bool = True) -> torch.Tensor:
+           heun: bool = True, guidance_pres: float = 0.0) -> torch.Tensor:
     """Integrate from noise (t = 1) to a picture (t = 0). guidance w: v = v_uncond + w (v_cond - v_uncond); the unconditional pass
     drops only the profile (presentation and kind stay), so guidance amplifies personality, not the nuisance controls. cond: the
     full conditioning vectors (profile part zero where dropped is handled by the flag)."""
@@ -167,8 +167,16 @@ def sample(net: nn.Module, cond: torch.Tensor, guidance: float = 1.0, steps: int
     cond_off = cond.clone()
     cond_off[:, : cond.shape[1] - 4] = 0  # the profile part; the last 4 entries are presentation and kind
 
+    cond_nopres = cond.clone()
+    cond_nopres[:, -4:] = 0  # presentation and kind dropped together, as in training (p_drop_nuisance)
+
     def vel(x, t):
         tt = torch.full((n,), float(t), device=dev)
+        if guidance_pres:
+            # a second guidance term for female / male (and picture kind): v + (w - 1)(v - v_no_profile) + w_p (v - v_no_presentation)
+            vc = net(torch.cat([x, x, x]), torch.cat([tt, tt, tt]), torch.cat([cond, cond_off, cond_nopres]), torch.cat([on, off, on]))
+            c, u, q = vc.chunk(3)
+            return c + (guidance - 1.0) * (c - u) + guidance_pres * (c - q)
         if guidance == 1.0:
             return net(x, tt, cond, on)
         vc = net(torch.cat([x, x]), torch.cat([tt, tt]), torch.cat([cond, cond_off]), torch.cat([on, off]))

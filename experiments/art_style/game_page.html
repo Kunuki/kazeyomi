@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KazeYomi · Art style · Pair game</title>
+<style>
+:root { --bg:#f6f5f2; --panel:#fff; --ink:#1d1d1f; --muted:#6b6b72; --line:#dddbd5; --accent:#2f5fd0; --same:#1f7a4d; --slight:#a05a00; --diff:#b3261e; --chip:#eceae4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151517; --panel:#1f1f23; --ink:#ececf0; --muted:#9a9aa3; --line:#34343b; --accent:#7ea2ff; --same:#5fc48f; --slight:#e0a252; --diff:#f0857d; --chip:#2a2a30; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+header { background:var(--panel); border-bottom:1px solid var(--line); padding:10px 24px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+header h1 { font-size:16px; margin:0 12px 0 0; }
+header a { color:var(--accent); text-decoration:none; }
+#progress { flex:1; min-width:200px; max-width:420px; height:8px; background:var(--chip); border-radius:4px; overflow:hidden; }
+#bar { height:100%; width:0; background:var(--accent); transition:width .2s; }
+#count { color:var(--muted); font-variant-numeric:tabular-nums; }
+main { max-width:1500px; margin:0 auto; padding:14px 24px 60px; }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.show { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px 14px; min-height:420px; }
+.show h2 { font-size:17px; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.show .meta { color:var(--muted); font-size:13px; margin-bottom:8px; }
+.faces { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; }
+.faces img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:4px; display:block; background:var(--chip); }
+.ask { text-align:center; margin:16px 0 6px; font-size:17px; font-weight:600; }
+.buttons { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+button { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:10px 18px; cursor:pointer; }
+button.big { font-size:16px; font-weight:600; min-width:210px; border-width:2px; }
+button.same { border-color:var(--same); color:var(--same); } button.slight { border-color:var(--slight); color:var(--slight); } button.different { border-color:var(--diff); color:var(--diff); }
+button.big:hover, button.big.flash { color:#fff; }
+button.same:hover, button.same.flash { background:var(--same); } button.slight:hover, button.slight.flash { background:var(--slight); } button.different:hover, button.different.flash { background:var(--diff); }
+button:disabled { opacity:.5; cursor:default; }
+kbd { border:1px solid currentColor; border-radius:4px; padding:0 6px; font:12px ui-monospace, Menlo, monospace; margin-right:8px; opacity:.8; }
+.minor { display:flex; gap:14px; justify-content:center; align-items:center; margin-top:10px; color:var(--muted); font-size:13px; }
+.minor button { padding:4px 10px; font-size:13px; color:var(--muted); }
+#last { text-align:center; color:var(--muted); font-size:13px; min-height:20px; margin-top:8px; }
+.guide { color:var(--muted); font-size:13px; text-align:center; max-width:900px; margin:6px auto 0; }
+.stats { margin-top:26px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 18px; }
+.stats h3 { margin:0 0 4px; font-size:15px; }
+.stats p { color:var(--muted); font-size:13px; margin:0 0 8px; max-width:900px; }
+table { border-collapse:collapse; }
+th, td { padding:5px 16px 5px 0; text-align:right; font-variant-numeric:tabular-nums; }
+th:first-child, td:first-child { text-align:left; }
+th { font-weight:600; color:var(--muted); font-size:13px; border-bottom:1px solid var(--line); }
+td .share { color:var(--muted); font-size:12px; margin-left:4px; }
+.group { border-top:1px solid var(--line); padding:10px 0 4px; }
+.group:first-child { border-top:0; }
+.group .head { font-weight:600; margin-bottom:6px; }
+.group .head span { font-weight:400; color:var(--muted); font-size:13px; margin-left:8px; }
+.group .head .warn { color:var(--diff); }
+.members { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:8px 18px; }
+.member .name { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; }
+.member .name small { color:var(--muted); }
+.member .faces { grid-template-columns:repeat(5, 1fr); gap:3px; }
+.member.now { outline:2px solid var(--accent); outline-offset:4px; border-radius:4px; }
+.group .head .ok { color:var(--same); }
+.ingroup { font-size:13px; color:var(--accent); margin-top:8px; min-height:20px; }
+#done { text-align:center; padding:60px 0; font-size:18px; display:none; }
+@media (max-width:900px) { .pair { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Art style · Pair game</h1>
+  <div id="progress"><div id="bar"></div></div>
+  <span id="count"></span>
+  <a href="/" style="margin-left:auto">← Checkpoint A review</a>
+</header>
+<main>
+  <div id="play">
+    <div class="pair"><div class="show" id="A"></div><div class="show" id="B"></div></div>
+    <div class="ask">Are the characters of these two shows drawn in the same style?</div>
+    <div class="buttons">
+      <button class="big same" data-answer="same"><kbd>1</kbd>Same style</button>
+      <button class="big slight" data-answer="slight"><kbd>2</kbd>Slightly different</button>
+      <button class="big different" data-answer="different"><kbd>3</kbd>Very different</button>
+    </div>
+    <div class="minor">
+      <button data-answer="skip"><kbd>S</kbd>Can't tell (skip)</button>
+      <button id="undo"><kbd>Z</kbd>Undo last</button>
+    </div>
+    <div id="last"></div>
+    <p class="guide">Judge how the characters are drawn: eyes, face shape, proportions, line and shading. Ignore colour, who the characters are, and what the show is about. Faces are the largest ones found, women and men alternating.</p>
+  </div>
+  <div id="done">That was the whole deck. Thank you.</div>
+  <div class="stats">
+    <h3>Style groups from your answers so far</h3>
+    <p id="groups-lead"></p>
+    <div id="groups"></div>
+  </div>
+  <div class="stats">
+    <h3>The model's style groups so far (reference)</h3>
+    <p id="model-lead"></p>
+    <div id="model-groups"></div>
+    <button id="more" style="margin-top:8px"></button>
+  </div>
+  <div class="stats">
+    <h3>How the model's distance lines up with your answers</h3>
+    <p id="summary"></p>
+    <table id="table"></table>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
+const NAMES = { same: "same style", slight: "slightly different", different: "very different", skip: "skipped" };
+let state = null, shownAt = 0, busy = false, model = null, showAll = false;
+
+function showCard(box, id) {
+  const s = state.shows[id], g = state.groups.find((x) => x.members.includes(id));
+  const mates = g ? g.members.filter((m) => m !== id).map((m) => state.shows[m].title) : [];
+  box.replaceChildren(el("h2", { title: s.title }, s.title), el("div", { class: "meta" }, [s.year, s.studio].filter(Boolean).join(" · ") || " "),
+    el("div", { class: "faces" }, ...s.faces.map((f) => el("img", { src: `/faces/${f}.jpg`, alt: "" }))),
+    el("div", { class: "ingroup" }, g ? `Already in your group ${g.group}, with ${mates.slice(0, 3).join(", ")}${mates.length > 3 ? ` and ${mates.length - 3} more` : ""}` : ""));
+}
+function memberStrip(s, id, now) {
+  return el("div", { class: "member" + (now.includes(id) ? " now" : "") }, el("div", { class: "name", title: s.title }, s.title, " ", el("small", {}, String(s.year || ""))),
+    el("div", { class: "faces" }, ...s.faces.slice(0, 5).map((f) => el("img", { loading: "lazy", src: `/faces/${f}.jpg`, alt: "" }))));
+}
+function renderModel() {
+  if (!model) return;
+  const now = state.upcoming[0] ? [state.upcoming[0].a, state.upcoming[0].b] : [];
+  const fb = state.model_feedback, judged = Object.keys(fb).length;
+  // groups holding a show of the current pair first, then groups you have judged, then the rest (tightest first)
+  const rank = (g) => (g.members.some((m) => now.includes(m)) ? 0 : fb[g.group] ? 1 : 2);
+  const gs = [...model.groups].sort((x, y) => rank(x) - rank(y) || x.group - y.group);
+  const shown = showAll ? gs : gs.slice(0, 8);
+  $("model-lead").textContent = `${model.groups.length} groups from the current distance (${model.name.toLowerCase()}), each a set of shows that are all close to one another. Groups that hold a show of the current pair come first, then groups your answers have touched (${judged} so far), then the rest, tightest first. These are the model's estimate, not yet corrected by your answers.`;
+  $("model-groups").replaceChildren(...shown.map((g) => {
+    const head = el("div", { class: "head" }, `Model group ${g.group}`, el("span", {}, `${g.members.length} shows`)), f = fb[g.group];
+    if (f) {
+      if (f.same + f.slight) head.append(el("span", { class: "ok" }, `your answers inside: ${f.same} same, ${f.slight} slightly different`));
+      if (f.different) head.append(el("span", { class: "warn" }, `${f.different} very different`));
+    }
+    return el("div", { class: "group" }, head, el("div", { class: "members" }, ...g.members.map((id) => memberStrip(model.shows[id], id, now))));
+  }));
+  $("more").textContent = showAll ? "Show fewer" : `Show all ${model.groups.length} groups`;
+}
+function renderGroups() {
+  const now = state.upcoming[0] ? [state.upcoming[0].a, state.upcoming[0].b] : [];
+  const gs = [...state.groups].sort((x, y) => y.members.length - x.members.length || x.group - y.group);
+  $("groups-lead").textContent = gs.length
+    ? `${gs.length} group${gs.length === 1 ? "" : "s"} over ${gs.reduce((n, g) => n + g.members.length, 0)} shows. Two shows are in one group when you called them the same style, directly or through other shows. Largest first; a show in the current pair is outlined.`
+    : "No groups yet. A group appears as soon as you call two shows the same style, and grows when a later answer links another show to it.";
+  $("groups").replaceChildren(...gs.map((g) => {
+    const head = el("div", { class: "head" }, `Group ${g.group}`, el("span", {}, `${g.members.length} shows`));
+    if (g.near.length) head.append(el("span", {}, `slightly different from group ${g.near.join(", ")}`));
+    if (g.conflicts) head.append(el("span", { class: "warn" }, `${g.conflicts} pair${g.conflicts === 1 ? "" : "s"} inside called very different`));
+    return el("div", { class: "group" }, head, el("div", { class: "members" }, ...g.members.map((id) => {
+      const s = state.shows[id];
+      return el("div", { class: "member" + (now.includes(id) ? " now" : "") }, el("div", { class: "name", title: s.title }, s.title, " ", el("small", {}, String(s.year || ""))),
+        el("div", { class: "faces" }, ...s.faces.slice(0, 5).map((f) => el("img", { loading: "lazy", src: `/faces/${f}.jpg`, alt: "" }))));
+    })));
+  }));
+}
+function render() {
+  const p = state.upcoming[0];
+  $("bar").style.width = (100 * state.answered / state.total) + "%";
+  $("count").textContent = `${state.answered} of ${state.total} pairs`;
+  $("undo").disabled = !state.answered;
+  $("play").style.display = p ? "" : "none";
+  $("done").style.display = p ? "none" : "block";
+  if (p) {
+    showCard($("A"), p.a); showCard($("B"), p.b);
+    for (const q of state.upcoming.slice(1)) for (const id of [q.a, q.b]) for (const f of state.shows[id].faces) new Image().src = `/faces/${f}.jpg`;  // warm the next pairs
+    shownAt = performance.now();
+  }
+  $("last").textContent = state.last ? `Last pair: you said ${NAMES[state.last.answer]}; the model had them ${state.last.model.toLowerCase()} (rank ${state.last.rank}).` : "";
+  renderGroups();
+  renderModel();
+  const t = $("table");
+  t.replaceChildren(el("tr", {}, el("th", {}, "Where the model puts the pair"), el("th", {}, "Same style"), el("th", {}, "Slightly different"), el("th", {}, "Very different")));
+  for (const r of state.table) {
+    const n = r.same + r.slight + r.different;
+    t.append(el("tr", {}, el("td", {}, r.kind), ...["same", "slight", "different"].map((k) => el("td", {}, String(r[k]), el("span", { class: "share" }, n ? `${Math.round(100 * r[k] / n)}%` : "")))));
+  }
+  $("summary").textContent = state.judged
+    ? `${state.judged} pairs judged${state.skipped ? `, ${state.skipped} skipped` : ""}. ` + (state.order == null ? "The ordering score appears once you have called at least one pair the same and one very different."
+      : `When you call one pair the same style and another very different, the model has the "same" pair closer ${Math.round(100 * state.order)}% of the time (50% would be guessing). A good distance fills the top-left and bottom-right of the table.`)
+    : "Nothing judged yet. The table fills in as you play; a pair's row is only shown after you have answered it.";
+}
+async function send(path, body) {
+  if (busy) return;
+  busy = true;
+  try { state = await (await fetch(path, { method: "POST", body: JSON.stringify(body || {}) })).json(); render(); }
+  catch (e) { $("last").textContent = "Not saved: the server does not answer."; }
+  busy = false;
+}
+function answer(a) {
+  const p = state && state.upcoming[0];
+  if (!p || busy) return;
+  const b = document.querySelector(`button[data-answer="${a}"]`);
+  b.classList.add("flash"); setTimeout(() => b.classList.remove("flash"), 150);
+  send("/api/game/answer", { id: p.id, answer: a, ms: Math.round(performance.now() - shownAt) });
+}
+document.querySelectorAll("button[data-answer]").forEach((b) => b.addEventListener("click", () => answer(b.dataset.answer)));
+$("undo").addEventListener("click", () => send("/api/game/undo"));
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "1") answer("same"); else if (k === "2") answer("slight"); else if (k === "3") answer("different");
+  else if (k === "s") answer("skip"); else if (k === "z") send("/api/game/undo");
+});
+$("more").addEventListener("click", () => { showAll = !showAll; renderModel(); });
+(async () => {
+  state = await (await fetch("/api/game")).json(); render();
+  model = await (await fetch("/api/game/model-groups")).json(); renderModel();
+})();
+</script>
+</body>
+</html>

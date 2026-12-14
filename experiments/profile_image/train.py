@@ -245,6 +245,8 @@ DEFAULTS = {"ch": 64, "ch_mult": [1, 2, 4, 6], "dropout": 0.1, "batch": 16, "lr"
             "p_drop_profile": 0.12, "p_drop_nuisance": 0.05, "amp": True, "shuffled_every": 3, "shuffled_max_steps": 0,
             "sample_steps": 40, "sheet_guidance": [1.0, 3.0], "snapshot_every": 5000}
 
+SHEET_GUIDANCE_PRES = 2.0  # the guided rows of the monitoring sheets also amplify female / male (model.sample guidance_pres)
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -313,12 +315,13 @@ def main() -> None:
                 continue
             imgs, caps = [], []
             for w in cfg["sheet_guidance"]:
-                x = torch.cat([M.sample(t.ema, sheet_c[s:s + 12], guidance=w, steps=cfg["sample_steps"], noise=sheet_noise[s:s + 12])
+                x = torch.cat([M.sample(t.ema, sheet_c[s:s + 12], guidance=w, steps=cfg["sample_steps"], noise=sheet_noise[s:s + 12],
+                                        guidance_pres=0.0 if w == 1.0 else SHEET_GUIDANCE_PRES)
                                for s in range(0, sheet_c.shape[0], 12)])
                 imgs.append(to_images(x))
                 caps += [f"w{w:g} {c}" for c in sheet_caps]
             save_sheet(np.concatenate(imgs), caps, run / "samples" / f"{name}_step{t.step:07d}.png",
-                       title=f"{name} step {t.step}, EMA, guidance {cfg['sheet_guidance']}; first 8 per block: test characters, then single-pole pairs")
+                       title=f"{name} step {t.step}, EMA, guidance {cfg['sheet_guidance']} (female / male guidance {SHEET_GUIDANCE_PRES:g} on the guided rows); first 8 per block: test characters, then single-pole pairs")
         if dev == "mps":
             torch.mps.empty_cache()
         log("sample sheets at step %d", main_t.step)

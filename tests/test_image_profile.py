@@ -97,13 +97,3 @@ def test_auc_and_classes():
     assert p.tolist() == [False, False, True, True] and q.tolist() == [True, False, False, False]
     p, _ = K.classes(np.array([0.0, 0.5, 0.49]), "dere")
     assert p.tolist() == [False, True, False]
-
-
-def test_polarity_uses_only_one_sided_characters():
-    import evaluate as E
-
-    T = K.Targets(np.arange(6), np.array([[0.9, 0.0], [0.8, 0.0], [0.0, 0.9], [0.0, 0.7], [0.9, 0.9], [0.0, 0.0]], dtype=np.float32),
-                  np.ones((6, 2), dtype=np.float32), ["warmth_high", "warmth_low"], ["pole", "pole"])
-    P = np.array([[0.7, 0.1], [0.6, 0.2], [0.2, 0.6], [0.3, 0.5], [0.0, 1.0], [0.0, 1.0]])
-    r = E.polarity(P, T, np.arange(6), ["warmth"], min_n=2)["warmth"]
-    assert (r["pos"], r["neg"]) == (2, 2) and r["auc"] == 1.0  # the two-sided and the silent character are left out

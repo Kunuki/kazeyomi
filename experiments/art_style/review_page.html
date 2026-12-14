@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KazeYomi · Art style · Checkpoint A</title>
+<style>
+:root { --bg:#f6f5f2; --panel:#fff; --ink:#1d1d1f; --muted:#6b6b72; --line:#dddbd5; --accent:#2f5fd0; --good:#1f7a4d; --warn:#a05a00; --bad:#b3261e; --chip:#eceae4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151517; --panel:#1f1f23; --ink:#ececf0; --muted:#9a9aa3; --line:#34343b; --accent:#7ea2ff; --good:#5fc48f; --warn:#e0a252; --bad:#f0857d; --chip:#2a2a30; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+header { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 24px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+header h1 { font-size:16px; margin:0 12px 0 0; }
+header a { color:var(--ink); text-decoration:none; padding:4px 10px; border-radius:6px; }
+header a:hover { background:var(--chip); }
+header .count { color:var(--muted); font-variant-numeric:tabular-nums; margin-left:4px; }
+#saved { margin-left:auto; color:var(--muted); font-size:13px; }
+main { max-width:1500px; margin:0 auto; padding:8px 24px 80px; }
+section { margin-top:34px; scroll-margin-top:60px; }
+h2 { font-size:20px; margin:0 0 4px; }
+.lead { color:var(--muted); margin:0 0 14px; max-width:900px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+table { border-collapse:collapse; }
+th, td { padding:6px 14px 6px 0; text-align:right; font-variant-numeric:tabular-nums; }
+th:first-child, td:first-child { text-align:left; }
+th { font-weight:600; color:var(--muted); font-size:13px; border-bottom:1px solid var(--line); vertical-align:bottom; max-width:170px; }
+tr.pick td { font-weight:600; }
+td.best { color:var(--good); }
+.note { color:var(--muted); font-size:13px; margin-top:8px; max-width:900px; }
+.chip { display:inline-block; background:var(--chip); border-radius:10px; padding:1px 8px; font-size:12px; margin:0 4px 4px 0; color:var(--muted); }
+.badge { font-size:11px; border:1px solid var(--accent); color:var(--accent); border-radius:4px; padding:0 5px; margin-left:6px; white-space:nowrap; }
+.show { display:grid; grid-template-columns:230px 1fr; gap:10px; align-items:center; padding:5px 0; border-top:1px solid var(--line); }
+.show:first-of-type { border-top:0; }
+.show .name { font-size:13.5px; cursor:pointer; }
+.show .name small { display:block; color:var(--muted); }
+.show.out .name b { text-decoration:line-through; color:var(--bad); }
+.show.out .frames { opacity:.35; }
+.frames { display:grid; grid-template-columns:repeat(8, 1fr) 1.78fr 1.78fr; gap:3px; }
+.frames.n3 { grid-template-columns:repeat(5, 1fr); }
+.frames img { width:100%; aspect-ratio:1; object-fit:cover; display:block; border-radius:3px; background:var(--chip); }
+.frames img.wide { aspect-ratio:auto; height:100%; }
+.chead { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
+.chead h3 { margin:0; font-size:17px; }
+.chead span { color:var(--muted); }
+.verdict { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+button { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:6px 12px; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+button.link { border:0; background:none; color:var(--accent); padding:6px 0; }
+input[type=text], textarea { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:6px 10px; flex:1; min-width:260px; }
+textarea { width:100%; min-height:70px; }
+.done { color:var(--good); font-size:13px; }
+.pairs { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.pairs h3 { margin:0 0 6px; font-size:16px; }
+.pairs .show { grid-template-columns:170px 1fr; }
+.qnav { display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+.qnav .pos { color:var(--muted); font-variant-numeric:tabular-nums; }
+.keys { color:var(--muted); font-size:12.5px; }
+kbd { border:1px solid var(--line); border-radius:4px; padding:0 5px; font:12px ui-monospace, Menlo, monospace; background:var(--bg); }
+label.opt { display:block; padding:5px 0; cursor:pointer; }
+#reveal table { margin-top:8px; }
+.tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.trait { font-size:12.5px; color:var(--muted); margin:2px 0 6px; }
+@media (max-width:1000px) { .pairs { grid-template-columns:1fr; } .show { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Art style · Checkpoint A</h1>
+  <a href="#numbers">1 Distance</a>
+  <a href="#clusters">2 Groups<span class="count" id="n-clusters"></span></a>
+  <a href="#compare">3 Blind comparison<span class="count" id="n-pairs"></span></a>
+  <a href="#decision">4 Decision<span class="count" id="n-decision"></span></a>
+  <a href="/game" style="color:var(--accent)">Pair game →</a>
+  <span id="saved">Loading…</span>
+</header>
+<main>
+  <section id="numbers">
+    <h2>1 · Checking the distance against shows drawn by the same hand</h2>
+    <p class="lead" id="numbers-lead"></p>
+    <div class="panel"><table id="table"></table>
+      <div class="note" id="table-note"></div>
+    </div>
+  </section>
+
+  <section id="clusters">
+    <h2>2 · Style groups</h2>
+    <p class="lead" id="clusters-lead"></p>
+    <div class="tabs" id="tabs"></div>
+    <p class="note" id="variant-desc" style="margin:0 0 12px"></p>
+    <div id="cluster-list"></div>
+  </section>
+
+  <section id="compare">
+    <h2>3 · Blind comparison: which list is closer in style?</h2>
+    <p class="lead">For each of the 60 most popular held-out shows, the two distances each list their five nearest shows of other franchises. Which candidate is A and which is B changes from show to show. Judge how the characters are drawn (eyes, face shape, proportions, line, shading), not colour, genre or story. Click a show's name in a list if it clearly does not fit.</p>
+    <div class="panel">
+      <div class="qnav">
+        <button id="prev">← Previous</button><button id="next">Next →</button>
+        <span class="pos" id="pos"></span>
+        <button class="link" id="first-open">Go to the first unjudged show</button>
+        <span class="keys"><kbd>1</kbd> A · <kbd>2</kbd> B · <kbd>3</kbd> no difference · <kbd>4</kbd> both poor · <kbd>←</kbd> <kbd>→</kbd> move</span>
+      </div>
+      <div id="query"></div>
+      <div class="verdict" id="pair-buttons"></div>
+      <div class="pairs" style="margin-top:14px"><div><h3>List A</h3><div id="listA"></div></div><div><h3>List B</h3><div id="listB"></div></div></div>
+    </div>
+  </section>
+
+  <section id="decision">
+    <h2>4 · Decision</h2>
+    <p class="lead">Which grouping is closest to what you mean by art style, and what should happen next? The full pass (about 420,000 frames, one to two nights) only runs after you choose.</p>
+    <div class="panel">
+      <div style="margin:0 0 4px; font-weight:600">Best grouping</div>
+      <div id="best-options"></div>
+      <div style="margin:10px 0 4px; font-weight:600">Next step</div>
+      <div id="decision-options"></div>
+      <div style="margin:10px 0 4px; font-weight:600">What is still wrong?</div>
+      <div id="improve-options"></div>
+      <div style="margin:10px 0 4px; font-weight:600">Comments</div>
+      <textarea id="decision-note" placeholder="Anything about the clusters, the comparison or the direction"></textarea>
+    </div>
+    <div class="panel" id="reveal">
+      <button id="reveal-btn">Reveal which candidate I preferred</button>
+      <span class="note" style="margin-left:10px">Best looked at after the blind comparison; it ends the blindness.</span>
+      <div id="reveal-out"></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
+let D, marks = { clusters: {}, pairs: {}, decision: {} }, cur = 0, timer = null, variant = "untrained";
+const open = {};
+
+const CLUSTER_VERDICTS = [["coherent", "Same way of drawing characters"], ["partly", "A core that fits, with strays"], ["mixed", "Mixed"]];
+const PAIR_CHOICES = [["A", "A is closer"], ["B", "B is closer"], ["same", "No difference"], ["neither", "Both poor"]];
+const DECISIONS = [["full", "Run the full pass with the best grouping"], ["improve", "Improve it first, then show me the pilot again"], ["other", "Neither: see my comments"]];
+const IMPROVE = [["colour", "Colour still decides clusters"], ["era", "Clusters follow the year too closely"], ["mixed", "Clusters still mix clearly different character drawing"], ["coarse", "Too few clusters: drawing styles that differ are merged"], ["fine", "Too many clusters: the same drawing style is split"], ["cast", "Clusters follow who is in the cast (age, sex) rather than how they are drawn"], ["faces", "The face crops are poor (wrong faces, too small, not faces)"]];
+
+function save() {
+  $("saved").textContent = "Saving…";
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    try {
+      const r = await (await fetch("/api/marks", { method: "POST", body: JSON.stringify(marks) })).json();
+      $("saved").textContent = r.ok ? "Saved " + r.saved_at.slice(11) : "Not saved: " + r.error;
+    } catch (e) { $("saved").textContent = "Not saved: the server does not answer"; }
+  }, 300);
+  counts();
+}
+function counts() {
+  const V = D.variants.find((v) => v.key === variant);
+  const c = V.clusters.filter((x) => (marks.clusters[variant + ":" + x.cluster] || {}).verdict).length;
+  const p = D.queries.filter((q) => (marks.pairs[q.id] || {}).choice).length;
+  $("n-clusters").textContent = ` ${c} / ${V.clusters.length}`;
+  $("n-pairs").textContent = ` ${p} / ${D.queries.length}`;
+  $("n-decision").textContent = marks.decision.choice ? " ✓" : "";
+}
+function frames(id, n = 6) {
+  const s = D.shows[id], box = el("div", { class: "frames" + (n === 3 ? " n3" : "") });
+  for (const f of s.faces.slice(0, n === 3 ? 5 : 8)) box.append(el("img", { loading: "lazy", src: `/faces/${f}.jpg`, alt: "" }));
+  if (n !== 3) {
+    for (let k = s.faces.length; k < 8; k++) box.append(el("span"));
+    for (const k of [0, 3]) if (k < s.frames) box.append(el("img", { class: "wide", loading: "lazy", src: `/thumbs/${id}_${k}.jpg`, alt: "" }));
+  }
+  return box;
+}
+function showRow(id, n, isOut, onToggle) {
+  const s = D.shows[id];
+  const name = el("div", { class: "name", title: onToggle ? "Click if this show does not fit" : "" }, el("b", {}, s.title));
+  if (s.split !== "train" && n === 6) name.append(el("span", { class: "badge", title: "Not used to fit the projection" }, "held out"));
+  name.append(el("small", {}, [s.year, s.studio].filter(Boolean).join(" · ")));
+  const row = el("div", { class: "show" + (isOut ? " out" : "") }, name, frames(id, n));
+  if (onToggle) name.addEventListener("click", () => { onToggle(); row.classList.toggle("out"); });
+  return row;
+}
+function toggle(list, id) { const i = list.indexOf(id); if (i < 0) list.push(id); else list.splice(i, 1); }
+
+function renderTable() {
+  const t = $("table"), c = D.counts, r0 = D.table[0];
+  const cols = [["creator", `Another show by the same original creator (${r0.creator_n} test shows)`], ["sequel", `Another entry of its own franchise (${r0.sequel_n} test shows)`], ["designer", `Another show by the same anime character designer (${r0.designer_n} test shows)`]];
+  t.append(el("tr", {}, el("th", {}, "Found among a show's ten nearest shows"), ...cols.map((x) => el("th", {}, x[1]))));
+  for (const r of D.table) t.append(el("tr", {}, el("td", {}, r.model), ...cols.map(([k]) => el("td", { class: r[k] === Math.max(...D.table.map((x) => x[k])) ? "best" : "" }, (100 * r[k]).toFixed(0) + "%"))));
+  $("numbers-lead").textContent = `Material: ${c.faces.toLocaleString()} grey face crops from ${c.shows.toLocaleString()} shows (${c.franchises.toLocaleString()} franchises). The distance between two shows is measured on their faces alone. To check a distance against something real, I ask whether it brings together shows of different franchises drawn by the same hand.`;
+  $("table-note").textContent = `Two things came out. First, the original creator (the manga artist) is a real style signal and the anime's character designer is not: designers adapt to the source they are given, so two shows by one designer often look unalike. Second, training on staff pairs did not help: it memorises the training shows and gets worse on new ones, so the simpler distance is the one to judge. By chance a show's ten nearest would contain a same-creator show for about ${(1000 * r0.creator_chance).toFixed(0)}% of shows.`;
+}
+function renderCluster(c) {
+  const mk = variant + ":" + c.cluster, ok = variant + ":" + c.cluster;
+  const m = marks.clusters[mk] || (marks.clusters[mk] = { verdict: null, outliers: [], note: "" });
+  const held = c.members.filter((id) => D.shows[id].split !== "train").length;
+  const box = el("div", { class: "panel", id: "cluster-" + c.cluster });
+  box.append(el("div", { class: "chead" }, el("h3", {}, `Group ${c.cluster}`), el("span", {}, `${c.members.length} shows, ${held} held out · ${c.year_min}–${c.year_max}, median ${Math.round(c.year_median)} · similarity inside the group ${c.tight.toFixed(2)}`)));
+  box.append(el("div", { class: "trait" }, c.people.length ? "Staff on two or more of these shows: " + c.people.map(([n, r, k]) => `${n} (${r.toLowerCase()}, ${k})`).join(" · ") : "No designer, chief animation director or original creator is shared by two of these shows."));
+  box.append(el("div", {}, ...c.tags.map(([t, v]) => el("span", { class: "chip", title: "Content tag that appears this many times more often on the cluster's frames than on all frames: a sign of subject matter" }, `${t.replaceAll("_", " ")} ×${v.toFixed(1)}`))));
+  const shown = open[ok] ? c.members : c.members.slice(0, 8);
+  for (const id of shown) box.append(showRow(id, 6, m.outliers.includes(id), () => { toggle(m.outliers, id); save(); }));
+  if (c.members.length > 8) box.append(el("button", { class: "link", onclick: () => { open[ok] = !open[ok]; box.replaceWith(renderCluster(c)); } }, open[ok] ? "Show fewer" : `Show all ${c.members.length} shows`));
+  const v = el("div", { class: "verdict" });
+  for (const [key, label] of CLUSTER_VERDICTS) v.append(el("button", { class: m.verdict === key ? "on" : "", onclick: () => { m.verdict = m.verdict === key ? null : key; save(); box.replaceWith(renderCluster(c)); } }, label));
+  const note = el("input", { type: "text", placeholder: "Note (optional)", value: m.note || "" });
+  note.addEventListener("input", () => { m.note = note.value; save(); });
+  v.append(note);
+  box.append(v);
+  return box;
+}
+function renderPair() {
+  const q = D.queries[cur], m = marks.pairs[q.id] || (marks.pairs[q.id] = { choice: null, wrong: { A: [], B: [] } });
+  $("pos").textContent = `Show ${cur + 1} of ${D.queries.length}`;
+  $("query").replaceChildren(showRow(q.id, 6, false, null));
+  $("pair-buttons").replaceChildren(...PAIR_CHOICES.map(([key, label]) => el("button", { class: m.choice === key ? "on" : "", onclick: () => choose(key) }, label)));
+  for (const side of ["A", "B"]) $("list" + side).replaceChildren(...q[side].map((id) => showRow(id, 3, m.wrong[side].includes(id), () => { toggle(m.wrong[side], id); save(); })));
+}
+function choose(key) {
+  const q = D.queries[cur], m = marks.pairs[q.id];
+  const was = m.choice; m.choice = was === key ? null : key; save();
+  if (m.choice && !was && cur < D.queries.length - 1) { cur++; }
+  renderPair();
+}
+function move(d) { cur = Math.max(0, Math.min(D.queries.length - 1, cur + d)); renderPair(); }
+function renderClusters() {
+  const V = D.variants.find((v) => v.key === variant);
+  $("tabs").replaceChildren(...D.variants.map((v) => el("button", { class: v.key === variant ? "on" : "", onclick: () => { variant = v.key; renderClusters(); counts(); } }, v.name)));
+  $("variant-desc").textContent = `${V.desc} ${V.scores.groups} groups hold ${V.scores.shows_in_groups} of ${V.scores.shows} shows (median ${Math.round(V.scores.median_size)} per group); ${V.scores.groups_with_shared_staff} groups have staff shared by two or more of their shows.`;
+  $("cluster-list").replaceChildren(...V.clusters.map(renderCluster));
+}
+function renderDecision() {
+  const d = marks.decision; d.improve = d.improve || [];
+  $("best-options").replaceChildren(...D.variants.map((v) => [v.key, v.name]).concat([["none", "None of them"]]).map(([key, label]) => { const i = el("input", { type: "radio", name: "best" }); i.checked = d.best === key; i.addEventListener("change", () => { d.best = key; save(); }); return el("label", { class: "opt" }, i, " " + label); }));
+  $("decision-options").replaceChildren(...DECISIONS.map(([key, label]) => { const i = el("input", { type: "radio", name: "decision" }); i.checked = d.choice === key; i.addEventListener("change", () => { d.choice = key; save(); }); return el("label", { class: "opt" }, i, " " + label); }));
+  $("improve-options").replaceChildren(...IMPROVE.map(([key, label]) => { const i = el("input", { type: "checkbox" }); i.checked = d.improve.includes(key); i.addEventListener("change", () => { toggle(d.improve, key); save(); }); return el("label", { class: "opt" }, i, " " + label); }));
+  $("decision-note").value = d.note || "";
+}
+async function reveal() {
+  const r = await (await fetch("/api/reveal")).json(), c = r.closer, w = r.marked_wrong;
+  const t = el("table", {}, el("tr", {}, el("th", {}, `Judged ${r.judged} of ${r.of} shows`), el("th", {}, "Shows where it was closer"), el("th", {}, "Neighbours marked as not fitting")));
+  for (const k of Object.keys(r.names)) t.append(el("tr", {}, el("td", {}, r.names[k]), el("td", {}, String(c[k] || 0)), el("td", {}, String(w[k] || 0))));
+  t.append(el("tr", {}, el("td", {}, "No difference"), el("td", {}, String(c.same || 0)), el("td", {}, "")));
+  t.append(el("tr", {}, el("td", {}, "Both poor"), el("td", {}, String(c.neither || 0)), el("td", {}, "")));
+  $("reveal-out").replaceChildren(t);
+}
+async function start() {
+  D = await (await fetch("/api/data")).json();
+  const saved = await (await fetch("/api/marks")).json();
+  marks = { clusters: saved.clusters || {}, pairs: saved.pairs || {}, decision: saved.decision || {} };
+  $("saved").textContent = saved.saved_at ? "Saved " + saved.saved_at.slice(11) : "Nothing marked yet";
+  $("clusters-lead").textContent = `One show per franchise (${D.counts.reps.toLocaleString()} shows). Shows are no longer forced into a fixed number of clusters: a group is a set of at least three shows in which every pair is close, and a show with no close relatives stays outside (most shows do). Groups are listed tightest first, each show with eight faces (women and men alternating). Give a verdict where you can; click a show's name if it does not belong.`;
+  renderTable();
+  renderClusters();
+  const firstOpen = () => Math.max(0, D.queries.findIndex((q) => !(marks.pairs[q.id] || {}).choice));
+  cur = firstOpen(); renderPair(); renderDecision(); counts();
+  $("prev").onclick = () => move(-1); $("next").onclick = () => move(1);
+  $("first-open").onclick = () => { cur = firstOpen(); renderPair(); };
+  $("decision-note").addEventListener("input", (e) => { marks.decision.note = e.target.value; save(); });
+  $("reveal-btn").onclick = reveal;
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA"].includes(e.target.tagName) || e.metaKey || e.ctrlKey) return;
+    const r = $("compare").getBoundingClientRect();
+    if (r.bottom < 80 || r.top > innerHeight - 80) return;
+    if (e.key === "ArrowLeft") move(-1); else if (e.key === "ArrowRight") move(1);
+    else if ("1234".includes(e.key)) choose(PAIR_CHOICES[+e.key - 1][0]);
+  });
+}
+start();
+</script>
+</body>
+</html>
